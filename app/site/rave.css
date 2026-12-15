@@ -1,0 +1,24 @@
+/* WAREHOUSE PLANET's flyer colours over fm1-base's manual and installer pages (app/tools/publish_site.sh adds it) */
+:root, :root:not([data-theme="light"]), :root[data-theme="dark"], :root[data-theme="light"] {
+  --paper: #0d0b14; --sheet: #221d33; --rule: #3a3354; --ink: #fff8e0; --muted: #cfc6e8;
+  --hot: #ff2e9a; --hot-t: #3a1430; --hot-ink: #ff6fbd; --cool: #ffe600; --cool-t: #2a2540;
+  --bg: #0d0b14; --fg: #fff8e0; --dim: #cfc6e8; --accent: #ffe600; --on-accent: #14121c; --bad: #ff6f6f; --focus: #29f0ff;
+  color-scheme: dark;
+}
+html { background: #0d0b14; }
+body { background: radial-gradient(circle at 12% 6%, rgba(255,46,154,.28), transparent 38%),
+                   radial-gradient(circle at 88% 26%, rgba(35,64,224,.4), transparent 42%), #0d0b14 !important;
+       color: #fff8e0; }
+body::before { content: ""; display: block; height: 22px; margin: -32px -16px 24px;
+  background: conic-gradient(#14121c 25%, #ffe600 0 50%, #14121c 0 75%, #ffe600 0) 0 0 / 22px 22px; }
+h1, h2, .site .home, main > a.home { font-family: "Arial Black", "Arial Bold", Impact, sans-serif; text-transform: uppercase; }
+h1 { color: #ffe600; text-shadow: 3px 3px 0 #ff2e9a, 6px 6px 0 #2340e0; }
+h2 { display: inline-block; background: #ffe600; color: #14121c !important; padding: 2px 14px; border-top: 0 !important;
+     transform: rotate(-1.5deg); box-shadow: 6px 6px 0 #ff2e9a; }
+h2 .num { color: #ff2e9a !important; }
+a { color: #ffe600; }
+a:hover { background: #ffe600 !important; color: #14121c !important; }
+button { font-family: "Arial Black", Impact, sans-serif !important; text-transform: uppercase; border-radius: 0 !important;
+         background: #ffe600 !important; color: #14121c !important;
+         border: 3px solid #14121c !important; box-shadow: 5px 5px 0 #ff2e9a; transform: skew(-8deg); }
+figure.shot img, .figs img { border: 3px solid #fff8e0; box-shadow: 6px 6px 0 #ff2e9a !important; }

@@ -14,6 +14,22 @@ tracks, generative songs and melodies, samples, granular, live recording, an 8-s
 - **Manual:** [English PDF](manual/WarehousePlanet_Manual_en.pdf) · [PDF en español](manual/WarehousePlanet_Manual_es.pdf)
 - **Try it in the browser:** https://booleanmuse.github.io/Warehouse-Planet/emu/
 
+## On the screen
+
+| <img src="manual/shots/m03-mix.png" width="200" alt="MIX: four tracks, each a creature"> | <img src="manual/shots/m01-circuit.png" width="200" alt="CIRCUIT: the sound as a Pd patch"> | <img src="manual/shots/m06-patch.png" width="200" alt="PATCH: edit it box by box"> | <img src="manual/shots/m05-evolve.png" width="200" alt="EVOLVE: breed four children"> |
+|---|---|---|---|
+| **MIX**: four tracks, each a creature | **CIRCUIT**: the sound as a Pd patch | **PATCH**: edit it box by box | **EVOLVE**: breed four children |
+| <img src="manual/shots/m18-exper-mix.png" width="200" alt="EXPERIMENTAL: a variant on every key"> | <img src="manual/shots/m21-lfo.png" width="200" alt="LFO: motion, grains, resample"> | <img src="manual/shots/m15-song.png" width="200" alt="SONG: generative songs"> | <img src="manual/shots/m17-dj.png" width="200" alt="DJ: two songs, one crossfader"> |
+| **EXPERIMENTAL**: a variant on every key | **LFO**: motion, grains, resample | **SONG**: generative songs | **DJ**: two songs, one crossfader |
+
+The companion app (Windows and Android):
+
+| <img src="manual/app/t1-tracks.png" width="270" alt="The app: TRACKS"> | <img src="manual/app/t2-patch.png" width="270" alt="The app: PATCH"> | <img src="manual/app/t4b-pd.png" width="270" alt="The app: a Pd patch imported"> |
+|---|---|---|
+| **TRACKS** | **PATCH**: Pd boxes and cables | **OPEN .PD** |
+
+## The source
+
 | Folder | What |
 |---|---|
 | `app/` | The firmware (C, on fm1-base): `app.c` the pages, `gen.h` the dice, `dsp/` the engine and the 88 objects, `tests/` the host-simulator tests |
@@ -39,7 +55,7 @@ A pushed tag `vX.Y` builds, tests, signs and publishes the release on GitHub (`.
 shared FM-1 builder), with `warehouse-planet-X.Y.fwsc`, the app, the `.rfm1` and `firmware.json`. Then the site:
 
     gh release download vX.Y --pattern '*.fwsc' --dir app/build
-    fm1-base/tools/publish_site.sh app X.Y app/build/warehouse-planet-X.Y.fwsc
+    app/tools/publish_site.sh X.Y app/build/warehouse-planet-X.Y.fwsc   # the site, dressed as a rave flyer
 
 ## Licence
 

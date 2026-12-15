@@ -1,0 +1,44 @@
+#!/bin/sh
+# SPDX-License-Identifier: MPL-2.0
+# WAREHOUSE PLANET's site, as fm1-base's tools/publish_site.sh makes it, dressed as a 90s rave flyer: our own front
+# page (app/site/flyer.html), the firmware's and the app's screenshots, and app/site/rave.css over the manual and the
+# installer. Then pushed to the gh-pages branch (the branch holds only the site).
+#   app/tools/publish_site.sh VERSION PACKAGE [--no-push]      (PACKAGE: the release's attested .fwsc)
+# Needs Emscripten for the emulator (source emsdk_env.sh first).
+set -e
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+V="${1:?usage: app/tools/publish_site.sh VERSION PACKAGE [--no-push]}"
+PKG="$(cd "$(dirname "${2:?no package}")" && pwd)/$(basename "$2")"
+PY="${PYTHON:-python3}"
+cd "$ROOT"
+OUT=app/build/site
+./build.sh --web --release "$V"
+"$PY" fm1-base/tools/make_site.py app "$PKG" "$V" "$OUT"
+NAME="$(basename "$PKG")"
+sed -e "s/{{VERSION}}/$V/g" -e "s/{{PKG}}/$NAME/g" app/site/flyer.html > "$OUT/index.html"
+mkdir -p "$OUT/img/shots" "$OUT/img/app"
+cp manual/shots/m*.png "$OUT/img/shots/"
+cp manual/app/t*.png "$OUT/img/app/"
+cp app/art/bass_x4.png "$OUT/img/icon.png"
+for p in "$OUT/manual/index.html" "$OUT/install/index.html"; do
+    "$PY" - "$p" app/site/rave.css <<'PYEOF'
+import sys
+p, css = sys.argv[1], open(sys.argv[2], encoding="utf-8").read()
+s = open(p, encoding="utf-8").read()
+s = s.replace("</head>", "<style>\n" + css + "</style>\n</head>", 1)
+open(p, "w", encoding="utf-8").write(s)
+PYEOF
+done
+echo "site: $OUT"
+[ "${3:-}" = "--no-push" ] && exit 0
+REMOTE="$(git remote get-url origin)"
+SHA="$(git rev-parse --short HEAD)"
+cd "$OUT"
+rm -rf .git
+git init -q -b gh-pages
+git add -A
+git -c user.name="$(git -C "$ROOT" config user.name)" -c user.email="$(git -C "$ROOT" config user.email)" \
+    commit -q -m "Site for WAREHOUSE PLANET $V (from $SHA)"
+git push -q -f "$REMOTE" gh-pages
+rm -rf .git
+echo "pushed the site for $V to gh-pages"
