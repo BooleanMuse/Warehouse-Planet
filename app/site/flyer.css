@@ -57,3 +57,19 @@ body::after { content: ""; position: absolute; inset: 0; pointer-events: none; m
 .crew figcaption img { width: 40px; height: 40px; }
 .crew .text { width: 100%; text-align: center; margin-top: 10px; }
 @media (max-width: 600px) { .sheet { padding: 22px 14px 10px; } }
+
+/* phones and small tablets */
+@media (max-width: 640px) {
+  body { font-size: 15px; }
+  .pre { font-size: 20px; }
+  .sub { font-size: 18px; }
+  .go { gap: 10px; margin: 20px 0; }
+  .go a { font-size: 22px; padding: 4px 12px 2px; flex: 1 1 40%; justify-content: center; }
+  .go a img { width: 28px; height: 28px; }
+  .shots { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .shots figcaption { font-size: 20px; }
+  .crew { gap: 10px; }
+  .crew figure { width: 42%; }
+  .crew figcaption { font-size: 22px; }
+  .bar { font-size: 18px; }
+}

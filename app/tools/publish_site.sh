@@ -15,7 +15,7 @@ OUT=app/build/site
 ./build.sh --web --release "$V"
 "$PY" fm1-base/tools/make_site.py app "$PKG" "$V" "$OUT"
 NAME="$(basename "$PKG")"
-sed -e "s/{{VERSION}}/$V/g" -e "s/{{PKG}}/$NAME/g" app/site/flyer.html > "$OUT/index.html"
+sed -e "s/{{VERSION}}/$V/g" -e "s/{{PKG}}/$NAME/g" -e "s/{{STAMP}}/$(date +%s)/g" app/site/flyer.html > "$OUT/index.html"
 mkdir -p "$OUT/img/shots" "$OUT/img/app"
 cp manual/shots/m*.png "$OUT/img/shots/"
 cp manual/app/t*.png "$OUT/img/app/"
