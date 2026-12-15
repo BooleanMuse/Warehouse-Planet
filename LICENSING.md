@@ -22,6 +22,7 @@ build and install that firmware as it is, but you may not reuse, change or redis
 This covers:
 
 - `Art Base/` (all of it)
+- `font/` (the Warehouser hand-lettering font)
 - `app/art/` (the characters as PNG and WSP, `rave_font.png`)
 - the art arrays in `app/gen/art_builtin.h` (written from the files above by `app/tools/make_art.py`)
 - the title on the cover of the PDF manuals (`manual/art/` holds code-made creatures: MPL-2.0)

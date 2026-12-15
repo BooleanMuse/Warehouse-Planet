@@ -1,0 +1,13 @@
+/* the emulator's FM-1 in rave colours: a hot pink body, black trays and knobs, acid yellow buttons, lime lights */
+:root { --panel-lit: #8cff3a; --panel-lit-ink: #17111f; --panel-lit-white: #8cff3a; --panel-lit-black: #29f0ff;
+        --panel-dim: #b6a400; --panel-dim-white: #d9f7b8; --panel-dim-black: #9be9ef; }
+svg rect[fill="#3a3d42"] { fill: #ff3fa4; stroke: #17111f; stroke-width: 6px; }
+svg [fill="#26282c"] { fill: #17111f; }
+svg circle.knobface { fill: #17111f; stroke: #ffe600; }
+svg line[stroke="#e8e8ea"] { stroke: #ffe600; }
+svg rect.btnface { fill: #ffe600; stroke: #17111f; }
+svg text[fill="#e8e8ea"] { fill: #17111f; font-family: "Warehouser", "Arial Black", sans-serif; letter-spacing: 0; }
+svg .keyface.white { fill: #fff8e0; }
+svg .keyface.black { fill: #2340e0; stroke: #fff8e0; }
+header h1 img { width: min(520px, 90vw); display: block; }
+.start button { background: #17111f !important; color: #ffe600 !important; }

@@ -1,8 +1,8 @@
 #!/bin/sh
 # SPDX-License-Identifier: MPL-2.0
 # WAREHOUSE PLANET's site, as fm1-base's tools/publish_site.sh makes it, dressed as a 90s rave flyer: our own front
-# page (app/site/flyer.html), the firmware's and the app's screenshots, and app/site/rave.css over the manual and the
-# installer. Then pushed to the gh-pages branch (the branch holds only the site).
+# page (app/site/flyer.html, flyer.css, the hand lettering in font/), the firmware's and the app's screenshots, and app/site/rave.css over the manual, the installer and the
+# emulator (emu.css: the FM-1 in rave colours, the logo). Then pushed to the gh-pages branch (the branch holds only the site).
 #   app/tools/publish_site.sh VERSION PACKAGE [--no-push]      (PACKAGE: the release's attested .fwsc)
 # Needs Emscripten for the emulator (source emsdk_env.sh first).
 set -e
@@ -20,11 +20,16 @@ mkdir -p "$OUT/img/shots" "$OUT/img/app"
 cp manual/shots/m*.png "$OUT/img/shots/"
 cp manual/app/t*.png "$OUT/img/app/"
 cp app/art/bass_x4.png "$OUT/img/icon.png"
-for p in "$OUT/manual/index.html" "$OUT/install/index.html"; do
-    "$PY" - "$p" app/site/rave.css <<'PYEOF'
+cp app/site/flyer.css "$OUT/flyer.css"
+cp font/Warehouser-Regular.ttf "$OUT/fonts/warehouser.ttf"
+for p in "$OUT/manual/index.html" "$OUT/install/index.html" "$OUT/emu/index.html"; do
+    "$PY" - "$p" app/site/rave.css app/site/emu.css <<'PYEOF'
 import sys
-p, css = sys.argv[1], open(sys.argv[2], encoding="utf-8").read()
+p, css, emu = sys.argv[1], open(sys.argv[2], encoding="utf-8").read(), open(sys.argv[3], encoding="utf-8").read()
 s = open(p, encoding="utf-8").read()
+if p.endswith("emu/index.html"):
+    css += emu
+    s = s.replace("<h1>WAREHOUSE-PLANET</h1>", '<h1><img src="../img/title.png" alt="WAREHOUSE PLANET"></h1>', 1)
 s = s.replace("</head>", "<style>\n" + css + "</style>\n</head>", 1)
 open(p, "w", encoding="utf-8").write(s)
 PYEOF
