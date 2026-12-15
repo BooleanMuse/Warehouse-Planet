@@ -83,7 +83,9 @@ static const char *const STYLE_SHORT[7] = {"EXPER", "TECHNO", "RAVE", "HAPPY", "
 static const knob_t SPACE_K[3][NKNOB] = {{{"ECHO", F_PCT}, {"SPACE", F_PCT}, {"DUCK", F_PCT}, {"RETURN", F_PCT}},
                                          {{"TIME", F_DIV}, {"FDBK", F_PCT}, {"TONE", F_PCT}, {"WOW", F_PCT}},
                                          {{"SIZE", F_PCT}, {"DECAY", F_T60}, {"TONE", F_PCT}, {"FREEZE", F_SW}}};
-static const char *const SPACE_ROW[4] = {"SENDS", "ECHO", "CLOUD", "INSERT"};   /* INSERT: the track's own FX */
+#define NSPROW 5
+static const char *const SPACE_ROW[NSPROW] = {"SENDS", "ECHO", "CLOUD", "INSERT", "MASTER FX"};   /* INSERT: the track's
+                                          * FX circuit, MASTER FX: the master's (fxgen.h, docs/FX_CIRCUITS.md) */
 /* SONG: how long the form's sections, the bars a change fades over, how much the sounds drift, the form on */
 static const knob_t DJ_K[NKNOB] = {{"CROSSFADE", F_PCT}, {"NUDGE", F_BI}, {"FILTER A", F_BI}, {"FILTER B", F_BI}};
 static const knob_t SONG_K[NKNOB] = {{"LENGTH", F_LEN}, {"TRANS", F_TRANS}, {"EVOLVE", F_PCT}, {"SONG", F_SW}};
@@ -107,7 +109,7 @@ static const char *const NODE_NAME[NNT] = {"-", "SINE", "SAW", "PULSE", "PHASOR"
     "SUB", "DIV", "MIN", "MAX", "CLIP", "POW", "EXP", "LOG", "SQRT", "COS", "SIG", "DBAMP", "MOD", "SAMPH", "RPOLE",
     "RZERO", "BIQUAD", "BOB", "SLOP", "CPOLE", "APASS", "VD", "LINE", "VLINE", "THRESH", "ENVF", "BONK", "METRO",
     "RANDOM", "DRUNK", "TDEL", "SPIGOT", "TABRD", "TABOSC", "SHIFT", "TRACK", "FEXPR", "FTOM", "SELECT", "MOSES",
-    "PAF", "FSHIFT", "BLOW", "PSHIFT", "HENON"};
+    "PAF", "FSHIFT", "BLOW", "PSHIFT", "HENON", "REVERSE", "SHATTER", "GLITCH", "MELT"};
 static const char *const NODE_IN[NNT][3] = {
     {0, 0, 0}, {"FREQ", "PM", "FDBK"}, {"FREQ", "TRI", 0}, {"FREQ", "WIDTH", 0}, {"FREQ", 0, 0}, {"COLOR", 0, 0},
     {"RATE", 0, 0}, {"IN", "CLOCK", 0}, {"CLOCK", "CHAOS", 0}, {"SPEED", "RHO", "AXIS"}, {"CLOCK", "FORMULA", "TWIST"},
@@ -128,9 +130,10 @@ static const char *const NODE_IN[NNT][3] = {
     {"IN", "CTRL", 0}, {"INDEX", "SPAN", 0}, {"FREQ", "WHERE", 0}, {"IN", "SHIFT", "MIX"}, {"IN", "SMOOTH", 0},
     {"X", "A", "B"}, {"HZ", 0, 0}, {"IN", "VALUE", "WIDTH"}, {"IN", "SPLIT", 0},
     {"FREQ", "CENTRE", "BW"}, {"IN", "SHIFT", "DIR"}, {"FREQ", "BREATH", "TONE"}, {"IN", "SHIFT", "WINDOW"},
-    {"CLOCK", "A", "B"}};
+    {"CLOCK", "A", "B"}, {"IN", "LENGTH", "CHANCE"}, {"IN", "RANGE", "RATE"}, {"IN", "CHANCE", "SIZE"},
+    {"IN", "WOW", "LOSS"}};
 static const char *const NSRC_NAME[NSRC - SRC_NOTE] = {"NOTE", "GATE", "VEL", "PRESS", "RAND", "M1", "M2", "M3",
-                                                        "M4", "LFO1", "LFO2", "ENV1", "ENV2"};
+                                                        "M4", "LFO1", "LFO2", "ENV1", "ENV2", "IN~"};
 /* how an inlet's knob reads, open or with a cable in */
 static uint8_t node_fmt(uint8_t kind, int con)
 {

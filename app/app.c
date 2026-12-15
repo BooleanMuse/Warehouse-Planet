@@ -13,6 +13,7 @@
 #include "dsp/smp.h"
 #include "ui_defs.h"
 #include "gen.h"
+#include "fxgen.h"
 #include "sprite.h"
 #include "mascot.h"
 #define CR_POOL PLAT_POOL
@@ -46,7 +47,8 @@ static void tag_draw(const char *name, int32_t x, int32_t y, int w, int h)
 
 /* ----------------------------------------------------------------- project --- */
 /* the settings that outlive a power-off; the sounds do not (the bank keeps those asked for) */
-#define PROJ_MAGIC 0x37485257u           /* "WRH7": VIDEO */
+#define PROJ_MAGIC 0x38485257u           /* "WRH8": the FX circuits */
+#define PROJ_MAGIC7 0x37485257u          /* "WRH7": as before them (its settings kept, the circuits rolled) */
 typedef struct {
     uint32_t magic;
     global_t g;
@@ -58,6 +60,7 @@ typedef struct {
     uint8_t video, vchan, vcc, vusb;     /* VIDEO: hits and pulses to MIDI for a video synth; its channel; levels as
                                           * CCs; pulses on USB audio 7..10 (the stems mono on 3..6) */
     uint32_t boots;                      /* every power-on a new seed */
+    chfx_t fx[NCHFX];                    /* the channels' FX circuits: tracks 1..4, MASTER */
 } project_t;
 static project_t proj;
 
@@ -181,6 +184,42 @@ static uint32_t seed_for(int t)
 
 static void gran_ask(int t);
 static uint8_t app_booted;               /* (the power-on's rolls write no flash: neighbours.h) */
+/* the FX circuits' history: DICE and MUTATE on the FX page, back as on the sounds */
+#define FX_HIST 3
+static chfx_t fx_hist[NCHFX][FX_HIST];
+static uint8_t fx_hist_n[NCHFX];
+static void fx_hist_push(int ch)
+{
+    int k;
+    for (k = FX_HIST - 1; k > 0; k--)
+        fx_hist[ch][k] = fx_hist[ch][k - 1];
+    fx_hist[ch][0] = eng_fx[ch];
+    if (fx_hist_n[ch] < FX_HIST)
+        fx_hist_n[ch]++;
+}
+static int fx_hist_pop(int ch)
+{
+    int k;
+    if (!fx_hist_n[ch])
+        return -1;
+    eng_fx[ch] = fx_hist[ch][0];
+    for (k = 0; k < FX_HIST - 1; k++)
+        fx_hist[ch][k] = fx_hist[ch][k + 1];
+    fx_hist_n[ch]--;
+    eng_fx_new(ch);
+    return 0;
+}
+static uint32_t fx_seed;
+static void fx_dice(int ch)
+{
+    fx_seed = fx_seed * 1664525u + 1013904223u + plat_ms();
+    fx_hist_push(ch);
+    fx_roll(&eng_fx[ch], ch, proj.style % NSTYLE, fx_seed);
+    eng_fx_new(ch);
+}
+/* the FX page's channel: INSERT the track's, MASTER FX the master's */
+static int fx_ch(void) { return ui.sprow == 4 ? FX_MASTER : ui.track; }
+
 static void dice(int t)
 {
     g_style = (uint8_t)(proj.style % NSTYLE);
@@ -233,6 +272,8 @@ static void project_defaults(void)
         role_sends(&proj.g, t, ROLE0[t]);
         proj.vary[t] = 24;
     }
+    for (t = 0; t < NCHFX; t++)
+        fx_roll(&proj.fx[t], t, ST_EXPERIMENTAL, 0x51F15EEDu + (uint32_t)t * 7919u);
 }
 
 static int project_save(void)
@@ -241,13 +282,25 @@ static int project_save(void)
     proj.g = eng_global;
     proj.octave = ui.octave;
     proj.track = ui.track;
+    __builtin_memcpy(proj.fx, eng_fx, sizeof proj.fx);
     return plat_store_save(OBJ_PROJECT, &proj, sizeof proj);
 }
 
 static void project_load(void)
 {
-    if (plat_store_load(OBJ_PROJECT, &proj, sizeof proj) != (int)sizeof proj || proj.magic != PROJ_MAGIC)
+    int n = plat_store_load(OBJ_PROJECT, &proj, sizeof proj), t;
+    if (n == (int)__builtin_offsetof(project_t, fx) && proj.magic == PROJ_MAGIC7) {   /* before the circuits */
+        proj.magic = PROJ_MAGIC;
+        for (t = 0; t < NCHFX; t++)
+            fx_roll(&proj.fx[t], t, proj.style % NSTYLE, proj.boots * 31u + (uint32_t)t * 7919u + 1u);
+    } else if (n != (int)sizeof proj || proj.magic != PROJ_MAGIC)
         project_defaults();
+    for (t = 0; t < NCHFX; t++) {
+        if (!fx_ok(&proj.fx[t]))
+            fx_roll(&proj.fx[t], t, proj.style % NSTYLE, (uint32_t)t * 7919u + 3u);
+        eng_fx[t] = proj.fx[t];
+        eng_fx_new(t);
+    }
     eng_global = proj.g;
     ui.octave = (int8_t)clamp(proj.octave, -2, 2);
     ui.track = (uint8_t)(proj.track % NTRACK);
@@ -1655,10 +1708,11 @@ static kref_t knob_ref(int i)
         break;
     case PG_SPACE: {
         global_t *g = &eng_global;
-        if (ui.sprow == 3) {             /* the track's insert: its sound's FX slot (ALGO picks the kind) */
-            slot_t *sl = &snd[ui.track].p.slot[SL_FX];
-            r.def = FX_T[sl->type % NFX].k[i];
-            r.v = &sl->k[i];
+        if (ui.sprow >= 3) {             /* a channel's FX circuit: its four knobs (r k1 .. r k4) */
+            chfx_t *f = &eng_fx[fx_ch()];
+            r.def.name = i == 3 ? "MIX" : FXF_K[f->fam % NFXF][i];
+            r.def.fmt = F_PCT;
+            r.v = &f->k[i];
             break;
         }
         r.def = SPACE_K[ui.sprow][i];
@@ -1752,6 +1806,8 @@ static void style_knob(int i)
             hist_push(t);
             dice(t);
         }
+        for (t = 0; t < NCHFX; t++)      /* and the FX circuits, in the style */
+            fx_dice(t);
         ui.roll = 0;
         app_say("ROLLED", STYLE_NAME[proj.style % NSTYLE]);
     }
@@ -1837,6 +1893,17 @@ static void preset_turn(int32_t e)
         ui.redraw = 1;
         return;
     }
+    if (ui.page == PG_SPACE && ui.sprow >= 3) {   /* a new FX circuit for the channel; back: the one before */
+        int ch = fx_ch();
+        if (e > 0) {
+            fx_dice(ch);
+            app_say("FX DICE", eng_fx[ch].name);
+        } else
+            app_say("FX BACK", fx_hist_pop(ch) == 0 ? eng_fx[ch].name : "NOTHING BEFORE");
+        ui.settings_at = plat_ms() | 1u;
+        ui.redraw = 1;
+        return;
+    }
     if (ui.page == PG_LFO && e > 0) {    /* MOTION: new dice for the LFOs, the tone kept (back: as everywhere) */
         lfo_motion();
         ui.redraw = 1;
@@ -1895,14 +1962,19 @@ static void algo_turn(int32_t e)
         ui.redraw = 1;
         return;
     }
-    if (ui.page == PG_SPACE) {           /* the track's insert: another kind */
-        slot_t *sl = &snd[t].p.slot[SL_FX];
-        sl->type = (uint8_t)clamp((int32_t)sl->type + e, 0, NFX - 1);
-        if (!sl->k[3] && sl->type)       /* a first time: heard */
-            sl->k[0] = 64, sl->k[1] = 64, sl->k[2] = 40, sl->k[3] = 64;
-        ui.sprow = 3;
-        sound_apply(t);
-        app_say("INSERT", FX_T[sl->type].name);
+    if (ui.page == PG_SPACE) {           /* the channel's FX circuit mutated; back: as it was */
+        int ch;
+        if (ui.sprow < 3)
+            ui.sprow = 3;
+        ch = fx_ch();
+        if (e > 0) {
+            fx_hist_push(ch);
+            fx_seed = fx_seed * 1664525u + 1013904223u + plat_ms();
+            fx_mutate(&eng_fx[ch], e >= 3 ? 4 : e == 2 ? 2 : 1, fx_seed);
+            app_say("FX MUTATE", eng_fx[ch].name);
+        } else
+            app_say(fx_hist_pop(ch) == 0 ? "FX BACK" : "BACK", fx_hist_n[ch] || 1 ? eng_fx[ch].name : "NOTHING BEFORE");
+        ui.settings_at = plat_ms() | 1u;
         ui.redraw = 1;
         return;
     }
@@ -1956,8 +2028,11 @@ static void select_turn(int32_t e)
         app_say("LFO", LFO_ROW[ui.lforow]);
         break;
     case PG_SPACE:
-        ui.sprow = (uint8_t)clamp((int32_t)ui.sprow + e, 0, 3);
-        app_say("SPACE", SPACE_ROW[ui.sprow]);
+        ui.sprow = (uint8_t)clamp((int32_t)ui.sprow + e, 0, NSPROW - 1);
+        if (ui.sprow >= 3)
+            app_say(SPACE_ROW[ui.sprow], eng_fx[fx_ch()].name);
+        else
+            app_say("SPACE", SPACE_ROW[ui.sprow]);
         break;
     case PG_BANK: ui.bslot = (uint8_t)clamp((int32_t)ui.bslot + e, 0, BANK_N - 1); break;
     case PG_SONGS: sb_slot = (uint8_t)clamp((int32_t)sb_slot + e, 0, SB_N - 1); break;
@@ -2090,9 +2165,12 @@ static void input(void)
                     page_go(PG_CIRCUIT);
                 break;
             case B_HOME: page_go(PG_MIX); break;
-            case B_ENV:                  /* PATCH: the circuit by hand; again: the box held / free */
+            case B_ENV:                  /* PATCH: the circuit by hand; again: the box held / free; on the FX page's
+                                          * circuit rows: that FX circuit by hand */
                 if (ui.page == PG_PATCH)
                     pe_hold();
+                else if (ui.page == PG_SPACE && ui.sprow >= 3)
+                    pe_enter_on(fx_ch());
                 else
                     pe_enter();
                 break;
@@ -2423,9 +2501,36 @@ static void space_info(int32_t y)
     cv_text(112, y + 15, &FONT_T, s, g->sp_freeze > 63u ? C_PAULA : ui.sprow == 2 ? TC : C_MUTE);
     cv_text(200, y + 3, &FONT_T, SPACE_ROW[ui.sprow], C_MUTE);
     s[0] = 0;
-    text_cat(s, "INSERT ");
-    text_cat(s, FX_T[snd[ui.track].p.slot[SL_FX].type % NFX].name);
-    cv_text(112, y + 25, &FONT_T, s, ui.sprow == 3 ? TC : C_MUTE);
+    text_cat(s, "FX ");
+    text_cat(s, eng_fx[ui.track].name);
+    cv_text(112, y + 25, &FONT_T, s, C_MUTE);
+}
+
+/* the FX page's circuit rows: the channel's circuit on its canvas, its four knobs under it */
+static void fx_page(void)
+{
+    static patch_t fp;
+    int ch = fx_ch(), i;
+    uint32_t now = plat_ms();
+    char t[24];
+    const chfx_t *f = &eng_fx[ch];
+    __builtin_memcpy(fp.node, f->node, sizeof fp.node);
+    pd_fx = (int8_t)ch;
+    pd_draw(ch < NTRACK ? ch : ui.track, &fp, TC);
+    pd_fx = -1;
+    t[0] = 0;
+    text_cat(t, FX_CH_NAME(ch));
+    text_cat(t, " ");
+    text_cat(t, f->name);
+    pd_text(236 - pd_tw(t), PD_H + 8, t, PD_GREY);   /* (bottom right: the boxes are centred) */
+    cv_rect(0, 130, 240, 14, C_BG);
+    for (i = 0; i < NKNOB; i++) {
+        int32_t x = i * 60, w = f->k[i] * 54 / 127;
+        int lit = ui.knob_lit == i && now - ui.knob_at < 400u;
+        cv_text(x + 3, 130, &FONT_T, i == 3 ? "MIX" : FXF_K[f->fam % NFXF][i], lit ? C_TXT : C_MUTE);
+        cv_rect(x + 2, 142, 56, 1, C_FAINT);
+        cv_rect(x + 2, 141, w + 1, 3, lit ? C_TXT : TC);
+    }
 }
 
 /* the bank: 32 slots, four columns; SAVE keeps the track's sound in the one picked, EDIT brings it back */
@@ -2515,8 +2620,12 @@ static void draw_top(void)
         knobs(66);
         break;
     case PG_SPACE:
-        space_info(26);
-        knobs(66);
+        if (ui.sprow >= 3)
+            fx_page();
+        else {
+            space_info(26);
+            knobs(66);
+        }
         break;
     case PG_SONG:
         song_page(26);
@@ -2991,6 +3100,64 @@ int app_expect(const char *what, int *got)
                    wild ? " WILD" : sum < 1.0e-4 ? " SILENT" : "", t0);
         }
         *got = bad;
+    } else if (!strcmp(what, "fxsweep")) {   /* FX circuits: many rolled (every channel, every style) and mutated, each
+                                              * run on noise and a beat: the ones bad (insane, too dear, NaN, too
+                                              * loud); the most a circuit cost, the families seen */
+        static nstate_t ns;
+        static int16_t tape[NODE_TAPE];
+        static float ib[NODE_BLOCK], ob[NODE_BLOCK];
+        static chfx_t f;
+        nctl_t c;
+        int r, b, i, bad = 0, worst = 0, fams = 0, ch;
+        uint32_t x = 12345u;
+        for (r = 0; r < 1500; r++) {
+            float pk = 0.0f;
+            ch = r % NCHFX;
+            fx_roll(&f, ch, r / NCHFX % NSTYLE, 0xC0FFEEu + (uint32_t)r * 2654435761u);
+            if (r % 3 == 1)
+                fx_mutate(&f, 1 + r % 4, (uint32_t)r * 7u + 1u);
+            fams |= 1 << f.fam;
+            if (graph_cost(f.node) > worst)
+                worst = graph_cost(f.node);
+            if (!fx_ok(&f)) {
+                bad++;
+                continue;
+            }
+            nodes_reset(&ns, f.seed);
+            __builtin_memset(tape, 0, sizeof tape);
+            __builtin_memset(&c, 0, sizeof c);
+            c.note_hz = 2.0f;
+            c.vel = 0.8f;
+            c.in = ib;
+            c.tape = tape;
+            for (i = 0; i < NKNOB; i++)
+                c.m[i] = (float)f.k[i] / 127.0f;
+            for (b = 0; b < 600; b++) {  /* 0.43 s */
+                c.gate = (b / 40) & 1 ? 0.0f : 1.0f;
+                c.env1 = 0.7f;
+                for (i = 0; i < NODE_BLOCK; i++) {
+                    x = x * 1664525u + 1013904223u;
+                    ib[i] = ((float)(int32_t)x * (1.0f / 2147483648.0f)) * 0.5f * (b & 32 ? 1.0f : 0.3f);
+                }
+                nodes_run(f.node, &c, &ns, 0, 0, ob, NODE_BLOCK);
+                for (i = 0; i < NODE_BLOCK; i++) {
+                    uint32_t u;
+                    float a = ob[i] < 0.0f ? -ob[i] : ob[i];
+                    __builtin_memcpy(&u, &ob[i], 4);
+                    if ((u >> 23 & 0xFFu) == 0xFFu)
+                        a = 1e9f;
+                    if (a > pk)
+                        pk = a;
+                }
+            }
+            if (pk > 8.0f) {
+                bad++;
+                if (bad < 6)
+                    printf("fxsweep bad: %s fam %d peak %.1f\n", f.name, f.fam, (double)pk);
+            }
+        }
+        printf("fxsweep: %d bad of 1500, the dearest %d (budget %d), families 0x%x\n", bad, worst, FX_BUDGET, fams);
+        *got = bad;
     } else if (!strcmp(what, "nodecosts")) {   /* every node type alone after a saw (as pdnodes), less the graph
                                                 * without it: a table of cyc/sample for gen.h's NODE_COST */
         static nstate_t ns;
@@ -3104,8 +3271,16 @@ int app_expect(const char *what, int *got)
             *got += snd[ui.track].p.node[j].type == ty;
     } else if (!strcmp(what, "rcps"))   /* the roles a recipe steers */
         *got = rcp_count();
-    else if (!strcmp(what, "fxtype"))   /* the track's insert */
-        *got = snd[ui.track].p.slot[SL_FX].type;
+    else if (!strcmp(what, "fxtype"))   /* the track's FX circuit: its family */
+        *got = eng_fx[ui.track].fam;
+    else if (!strcmp(what, "fxmaster"))  /* the master's */
+        *got = eng_fx[FX_MASTER].fam;
+    else if (!strcmp(what, "fxok")) {    /* the five circuits sane: a bit each */
+        int c;
+        *got = 0;
+        for (c = 0; c < NCHFX; c++)
+            *got |= fx_ok(&eng_fx[c]) << c;
+    }
     else if (!strcmp(what, "sprow"))
         *got = ui.sprow;
     else if (!strcmp(what, "lforow"))

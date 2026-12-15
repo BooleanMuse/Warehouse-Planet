@@ -10,6 +10,8 @@
 extern patch_t eng_patch[NTRACK];
 uint32_t eng_vx_sig(const patch_t *p, int note);   /* EXPERIMENTAL: a key's variant, summed (the tests) */
 extern global_t eng_global;
+extern chfx_t eng_fx[NCHFX];                       /* the channels' FX circuits: tracks 1..4, MASTER */
+void eng_fx_new(int i);                            /* channel i has a new circuit: start it from silence */
 
 void eng_init(void);
 /* audio interrupt: n stereo frames, 24-bit; gain is MASTER (0..1) */
@@ -42,3 +44,4 @@ void eng_usb_parts(int stems, int pulses);   /* the stems (3..10); with VIDEO's 
 int eng_voice_cap_now(void);
 /* the PATCH page's probe: node j's last block in the track's last voice; n <= 32 */
 uint32_t eng_node_probe(int track, int node, float *dst, uint32_t n);
+uint32_t eng_fx_probe(int ch, int node, float *dst, uint32_t n);   /* the same in channel ch's FX circuit */

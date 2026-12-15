@@ -68,6 +68,8 @@ enum { NT_OFF, NT_SINE, NT_SAW, NT_PULSE, NT_PHASOR, NT_NOISE, NT_DUST, NT_SH, N
        NT_LRSHIFT, NT_SIGMUND, NT_FEXPR, NT_FTOM, NT_SEL, NT_MOSES,
        /* phase 2: a formant oscillator, a frequency shifter, a blown tube, a pitch shifter, a chaos */
        NT_PAF, NT_FSHIFT, NT_BLOW, NT_PSHIFT, NT_HENON,
+       /* phase 10, the FX circuits' tape boxes (they need a circuit's tape: in a voice they pass their input) */
+       NT_REVERSE, NT_SHATTER, NT_GLITCH, NT_MELT,
        NNT };
 /* what an inlet's knob means: a frequency, 0.5 Hz .. 20 kHz (a ratio when connected), a bipolar number (a gain when connected), a
  * 0..1 amount, a signal in (its gain), a time, a time that takes a frequency when connected (a tuned delay) */
@@ -167,6 +169,10 @@ static const uint8_t NODE_KIND[NNT][3] = {
     {IK_IN, IK_LIN, IK_MS},              /* pitchshift~ in, shift (-12..12 semitones), window: Pd's two taps in a
                                           *         sliding delay, crossfaded */
     {IK_HZ, IK_UNI, IK_UNI},             /* henon~  clock, a, b: the Henon map, stepped at the clock */
+    {IK_IN, IK_UNI, IK_UNI},             /* reverse~ in, length, chance: chunks just gone by, played backwards at random */
+    {IK_IN, IK_UNI, IK_HZ},              /* shatter~ in, range (0..24 semitones), rate: a pitch that jumps and glides */
+    {IK_IN, IK_UNI, IK_UNI},             /* glitch~ in, chance, size: rolls that speed up, freezes, tape stops */
+    {IK_IN, IK_UNI, IK_UNI},             /* melt~   in, wow, loss: a melting tape (wow, flutter, dropouts, lost bits) */
 };
 
 /* what each node costs a sample, measured on the host (tests: expect nodecosts; PIANO, ORGAN and SUPER with four
@@ -175,7 +181,8 @@ static const uint8_t NODE_KIND[NNT][3] = {
 static const uint8_t NODE_COST[NNT] = {
     0, 16, 11, 12, 9, 4, 6, 3, 3, 8, 3, 2, 2, 3, 3, 7, 6, 4, 2, 6, 6, 9, 9, 12, 4, 3, 7, 8, 4, 7, 9, 14, 14, 12,
     15, 8, 3, 5, 30, 28, 65, 25, 7, 2, 4, 3, 3, 4, 24, 6, 11, 8, 6, 1, 8, 4, 2, 3, 2, 6, 32, 7, 6, 20, 10, 2, 3,
-    3, 8, 5, 9, 3, 2, 4, 4, 8, 10, 2, 5, 6, 7, 2, 3, 25, 20, 17, 28, 3
+    3, 8, 5, 9, 3, 2, 4, 4, 8, 10, 2, 5, 6, 7, 2, 3, 25, 20, 17, 28, 3,
+    11, 21, 14, 30
 };
 /* a graph's cost a sample, as NODE_COST counts it (and 2 a box for reading its inlets) */
 static inline int graph_cost(const node_t *g)
@@ -194,10 +201,14 @@ static inline int node_smp(int t)
 #define NBIQ 6
 #define NFEXPR 8
 static inline int node_kinds(int t) { return t == NT_BIQUAD ? NBIQ : t == NT_FEXPR ? NFEXPR : 0; }
+/* the tape boxes: they record into a circuit's tape (an FX circuit's; nodes_run's nctl_t.tape) */
+static inline int node_tape(int t) { return t >= NT_REVERSE && t <= NT_MELT; }
 /* where an inlet reads from: 0 its knob alone, a node, or the voice's own signals */
 #define SRC_NODE0 1
 enum { SRC_NOTE = SRC_NODE0 + NNODE, SRC_GATE, SRC_VEL, SRC_PRESS, SRC_RAND, SRC_M1, SRC_M2, SRC_M3, SRC_M4,
-       SRC_LFO1, SRC_LFO2, SRC_ENV1, SRC_ENV2, NSRC };
+       SRC_LFO1, SRC_LFO2, SRC_ENV1, SRC_ENV2,
+       SRC_IN,                           /* an FX circuit's input, sample by sample: Pd's inlet~ (a voice: silence) */
+       NSRC };
 
 typedef struct {
     char name[12];
@@ -222,3 +233,16 @@ typedef struct {
     uint8_t duck, ret, rsv[2];           /* the bus under track 1's hits; its level */
 } global_t;
 #define NECHO_DIV 8
+
+/* ------------------------------------------------------------ FX circuits --- */
+/* A channel's effect: a circuit like a sound's PATCH that hears the channel (SRC_IN) and gives back what its
+ * OUT nodes say (docs/FX_CIRCUITS.md). Five: the four tracks (an insert before the level), then the MASTER. */
+#define NCHFX (NTRACK + 1)
+#define FX_MASTER NTRACK
+typedef struct {
+    char name[12];
+    node_t node[NNODE];
+    uint8_t k[NKNOB];                    /* the FX page's four knobs: r k1 .. r k4 */
+    uint8_t fam, muts, on, rsv;          /* the family the dice built it from (FXF_*), mutations since, heard */
+    uint32_t seed;
+} chfx_t;

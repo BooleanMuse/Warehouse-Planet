@@ -84,7 +84,9 @@ inline PdResult PdImport(const std::string& text, sound_t& s) {
         { "biquad~", NT_BIQUAD }, { "cpole~", NT_CPOLE }, { "line~", NT_LINE }, { "vline~", NT_VLINE }, { "threshold~", NT_THRESH },
         { "env~", NT_ENVF }, { "bonk~", NT_BONK }, { "metro", NT_METRO }, { "random", NT_RANDOM }, { "drunk", NT_DRUNK }, { "delay", NT_TDEL },
         { "del", NT_TDEL }, { "spigot", NT_SPIGOT }, { "tabread4~", NT_TABREAD }, { "lrshift~", NT_LRSHIFT }, { "sigmund~", NT_SIGMUND },
-        { "fiddle~", NT_SIGMUND }, { "fexpr~", NT_FEXPR }, { "ftom~", NT_FTOM }, { "select", NT_SEL }, { "sel", NT_SEL }, { "moses", NT_MOSES } };
+        { "fiddle~", NT_SIGMUND }, { "fexpr~", NT_FEXPR }, { "ftom~", NT_FTOM }, { "select", NT_SEL }, { "sel", NT_SEL }, { "moses", NT_MOSES },
+        // the FX circuits' tape boxes (phase 10)
+        { "reverse~", NT_REVERSE }, { "shatter~", NT_SHATTER }, { "glitch~", NT_GLITCH }, { "melt~", NT_MELT } };
     static const std::map<std::string, int> SRCS = {
         { "note", SRC_NOTE }, { "gate", SRC_GATE }, { "vel", SRC_VEL }, { "press", SRC_PRESS }, { "rand", SRC_RAND }, { "k1", SRC_M1 },
         { "k2", SRC_M2 }, { "k3", SRC_M3 }, { "k4", SRC_M4 }, { "lfo1", SRC_LFO1 }, { "lfo2", SRC_LFO2 }, { "env1", SRC_ENV1 }, { "env2", SRC_ENV2 } };

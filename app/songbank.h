@@ -21,6 +21,11 @@ typedef struct {
 
 static sb_head_t sb_h;
 static project_t sb_proj;
+/* a song keeps the project up to its FX circuits (the layout before them), then each circuit as its dice made it:
+ * family, seed, knobs (a song keeps 76 bytes spare: the whole circuits, mutated and edited, are the project's) */
+#define SB_PROJ ((uint32_t)__builtin_offsetof(project_t, fx))
+typedef struct { uint32_t seed; uint8_t fam, on, k[NKNOB]; uint16_t rsv; } sbfx_t;
+static sbfx_t sb_fx[NCHFX];
 static uint8_t sb_slot;
 
 /* the parts, in the order they are kept */
@@ -29,17 +34,19 @@ static uint32_t sb_parts(const void **p, uint32_t *n)
     p[0] = &sb_h;
     n[0] = sizeof sb_h;
     p[1] = &sb_proj;
-    n[1] = sizeof sb_proj;
+    n[1] = SB_PROJ;
     p[2] = &song;
     n[2] = sizeof song;
     p[3] = snd;
     n[3] = sizeof snd;
     p[4] = scene_snd;
     n[4] = sizeof scene_snd;
-    return 5;
+    p[5] = sb_fx;
+    n[5] = sizeof sb_fx;
+    return 6;
 }
-_Static_assert(sizeof(sb_head_t) + sizeof(project_t) + sizeof(song_t) + NTRACK * sizeof(sound_t) * (1 + NSCENE) <=
-                   2u * SB_USE,
+_Static_assert(sizeof(sb_head_t) + __builtin_offsetof(project_t, fx) + sizeof(song_t) +
+                       NTRACK * sizeof(sound_t) * (1 + NSCENE) + sizeof sb_fx <= 2u * SB_USE,
                "a song fits two sectors");
 
 static uint32_t sb_addr(int slot, uint32_t at) { return SB_BASE + (uint32_t)slot * SB_SLOT + (at / SB_USE) * 0x1000u + at % SB_USE; }
@@ -62,9 +69,16 @@ static uint32_t sb_sum(const uint8_t *b, uint32_t n, uint32_t s)
 
 static int sb_save(int slot)
 {
-    const void *p[5];
-    uint32_t n[5], np, i, at = 0, sum = 2166136261u, k;
+    const void *p[6];
+    uint32_t n[6], np, i, at = 0, sum = 2166136261u, k;
     const sb_head_t *old = sb_head(slot);
+    for (i = 0; i < NCHFX; i++) {
+        sb_fx[i].seed = eng_fx[i].seed;
+        sb_fx[i].fam = eng_fx[i].fam;
+        sb_fx[i].on = eng_fx[i].on;
+        __builtin_memcpy(sb_fx[i].k, eng_fx[i].k, NKNOB);
+        sb_fx[i].rsv = 0;
+    }
     sb_proj = proj;
     sb_proj.g = eng_global;
     sb_proj.octave = ui.octave;
@@ -145,15 +159,17 @@ static int sb_check(int slot)            /* the song there whole: its sum read i
 
 static int sb_load(int slot)
 {
-    const void *p[5];
-    uint32_t n[5], np, i, at = 0, total = 0;
+    const void *p[6];
+    uint32_t n[6], np, i, at = 0, total = 0;
     int t;
     if (sb_check(slot))
         return -1;
     np = sb_parts(p, n);
     for (i = 0; i < np; i++)
         total += n[i];
-    if (total != sb_head(slot)->len)     /* another firmware's songs: not these */
+    if (total - sizeof sb_fx == sb_head(slot)->len)   /* a song from before the circuits: the FX stay as they are */
+        np--;
+    else if (total != sb_head(slot)->len)   /* another firmware's songs: not these */
         return -1;
     for (i = 0; i < np; i++) {
         if (sb_read(slot, (void *)p[i], at, n[i]))
@@ -161,8 +177,17 @@ static int sb_load(int slot)
         at += n[i];
     }
     sb_proj.boots = proj.boots;
+    __builtin_memcpy(sb_proj.fx, eng_fx, sizeof sb_proj.fx);
     proj = sb_proj;
     proj.magic = PROJ_MAGIC;
+    if (np == 6)                         /* the song's circuits, made again from their dice */
+        for (t = 0; t < NCHFX; t++)
+            if (sb_fx[t].fam < NFXF) {
+                fx_build(&eng_fx[t], t, sb_fx[t].fam, sb_fx[t].seed);
+                eng_fx[t].on = sb_fx[t].on ? 1 : 0;
+                __builtin_memcpy(eng_fx[t].k, sb_fx[t].k, NKNOB);
+                eng_fx_new(t);
+            }
     eng_global = proj.g;
     ui.octave = (int8_t)clamp(proj.octave, -2, 2);
     for (t = 0; t < NTRACK; t++)

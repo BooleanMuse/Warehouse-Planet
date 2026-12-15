@@ -10,7 +10,10 @@
 /* the voice's own signals, constant over a block */
 typedef struct {
     float note_hz, gate, vel, press, rnd, m[4], lfo1, lfo2, env1, env2;
+    const float *in;                     /* an FX circuit's input (SRC_IN), n frames; 0: silence */
+    int16_t *tape;                       /* an FX circuit's tape: the delay lines' and the tape boxes' (0: a voice) */
 } nctl_t;
+#define NODE_TAPE 6144u                  /* an FX circuit's tape: two delay lines of NODE_DELAY, the rest the tape boxes' */
 
 typedef struct {
     float out[NNODE][NODE_BLOCK];        /* each node's last block: what the others read */

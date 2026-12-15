@@ -40,10 +40,11 @@ static int dj_read(int slot, sound_t *dst, uint8_t *tempo)   /* a slot's four so
     const sb_head_t *h;
     if (sb_check(slot) || !(h = sb_head(slot)))
         return -1;
-    if (h->len != sizeof(sb_head_t) + sizeof(project_t) + sizeof(song_t) + sizeof snd + sizeof scene_snd)
+    if (h->len != sizeof(sb_head_t) + SB_PROJ + sizeof(song_t) + sizeof snd + sizeof scene_snd &&
+        h->len != sizeof(sb_head_t) + SB_PROJ + sizeof(song_t) + sizeof snd + sizeof scene_snd + sizeof sb_fx)
         return -1;
     *tempo = h->tempo;
-    return sb_read(slot, dst, sizeof(sb_head_t) + sizeof(project_t) + sizeof(song_t), sizeof snd);
+    return sb_read(slot, dst, sizeof(sb_head_t) + SB_PROJ + sizeof(song_t), sizeof snd);
 }
 
 /* deck B's sound for track t: the one of the same role, else the same track */

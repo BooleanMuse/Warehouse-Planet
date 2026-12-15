@@ -6,14 +6,27 @@
  *   K1..K3  its three inlets' numbers; K4 the cable into the inlet last turned (a box, the note, the gate...)
  *   ENV     held / free: a held box stays as it is when the dice roll or the sound mutates
  * A box changed by hand is held at once (its padlock shows); ENV lets it go again. The first change on the page puts
- * the sound in the history, so ALGO back on CIRCUIT undoes the editing. Part of app.c's unity build. */
+ * the sound in the history, so ALGO back on CIRCUIT undoes the editing.
+ * The same page edits a channel's FX circuit (ENV on the FX page's INSERT or MASTER row): its boxes, the tape boxes
+ * and inlet~ among them; nothing is held there (the dice make the whole circuit). Part of app.c's unity build. */
 #pragma once
 
 static struct {
     int8_t sel;                          /* the box */
     uint8_t inlet;                       /* the inlet K4 wires (the last K1..K3 turned) */
     uint8_t pushed, track;               /* the sound went into the history since the page opened (on this track) */
-} pe;
+    int8_t fx;                           /* -1 the track's sound; 0..4 a channel's FX circuit */
+} pe = {0, 0, 0, 0, -1};
+static void fx_hist_push(int ch);
+static node_t *pe_g(void) { return pe.fx >= 0 ? eng_fx[pe.fx].node : snd[ui.track].p.node; }
+static int pe_held(int j) { return pe.fx < 0 && node_locked(&snd[ui.track].p, j); }
+static void pe_apply(void)
+{
+    if (pe.fx >= 0)
+        ui.settings_at = plat_ms() | 1u;  /* (the circuit is live: the project keeps it) */
+    else
+        sound_apply(ui.track);
+}
 
 static void pe_name(char *t, int j)
 {
@@ -33,7 +46,7 @@ static void pe_src_name(char *t, uint8_t s)
         int j = s - SRC_NODE0;
         pe_name(t, j);
         text_cat(t, " ");
-        text_cat(t, NODE_NAME[snd[ui.track].p.node[j].type % NNT]);
+        text_cat(t, NODE_NAME[pe_g()[j].type % NNT]);
     } else if (s < NSRC)
         text_cat(t, NSRC_NAME[s - SRC_NOTE]);
 }
@@ -42,6 +55,13 @@ static void pe_src_name(char *t, uint8_t s)
 static node_t *pe_touch(void)
 {
     sound_t *s = &snd[ui.track];
+    if (pe.fx >= 0) {
+        if (!pe.pushed) {
+            fx_hist_push(pe.fx);
+            pe.pushed = 1;
+        }
+        return &eng_fx[pe.fx].node[pe.sel];
+    }
     if (!pe.pushed || pe.track != ui.track) {
         hist_push(ui.track);
         pe.pushed = 1;
@@ -51,28 +71,31 @@ static node_t *pe_touch(void)
     return &s->p.node[pe.sel];
 }
 
-static void pe_enter(void)
+/* the page on the sound (fx -1) or on a channel's FX circuit */
+static void pe_enter_on(int fx)
 {
     int j;
     page_go(PG_PATCH);
     pe.pushed = 0;
-    if (pe.sel < 0 || pe.sel >= NNODE || !snd[ui.track].p.node[pe.sel].type)
+    pe.fx = (int8_t)fx;
+    if (pe.sel < 0 || pe.sel >= NNODE || !pe_g()[pe.sel].type)
         for (pe.sel = 0, j = 0; j < NNODE; j++)
-            if (snd[ui.track].p.node[j].type) {
+            if (pe_g()[j].type) {
                 pe.sel = (int8_t)j;
                 break;
             }
-    app_say("PATCH", "SEL BOX  ALGO OBJECT  ENV HOLD");
+    app_say(fx >= 0 ? "FX PATCH" : "PATCH", fx >= 0 ? "SEL BOX  ALGO OBJECT  FX BACK" : "SEL BOX  ALGO OBJECT  ENV HOLD");
 }
+static void pe_enter(void) { pe_enter_on(-1); }
 
 static void pe_say_box(const char *what)
 {
     char t[24], n[12];
-    const node_t *nd = &snd[ui.track].p.node[pe.sel];
+    const node_t *nd = &pe_g()[pe.sel];
     pe_name(t, pe.sel);
     text_cat(t, " ");
     text_cat(t, nd->type ? PD_OBJ[nd->type % NNT] : "EMPTY");
-    if (node_locked(&snd[ui.track].p, pe.sel)) {
+    if (pe_held(pe.sel)) {
         n[0] = 0;
         text_cat(n, " HELD");
         text_cat(t, n);
@@ -101,7 +124,8 @@ static void pe_type(int32_t e)
 {
     node_t *nd = pe_touch();
     int k, ty = (int)(((int32_t)nd->type + e) % (int32_t)NNT + (int32_t)NNT) % NNT;   /* a fast spin goes further */
-    if (ty == NT_OUT)                    /* the outlet stays where the dice put it: one more past it */
+    while (ty == NT_OUT || (pe.fx < 0 && node_tape(ty)))   /* the outlet stays where the dice put it; the tape
+                                                            * boxes are an FX circuit's */
         ty = (ty + (e > 0 ? 1 : NNT - 1)) % NNT;
     if (!nd->type)                       /* a new box: its numbers in the middle */
         for (k = 0; k < 3; k++)
@@ -111,29 +135,29 @@ static void pe_type(int32_t e)
         if (!NODE_KIND[ty][k])
             nd->src[k] = 0;
     nd->rsv = node_smp(ty) ? (uint8_t)pe_first_smp(-1, 1) : 0;
-    if (!ty)                             /* emptied: nothing held there */
+    if (!ty && pe.fx < 0)                /* emptied: nothing held there */
         snd[ui.track].p.lock[pe.sel >> 3] &= (uint8_t)~(1u << (pe.sel & 7));
-    sound_apply(ui.track);
+    pe_apply();
     pe_say_box("OBJECT");
 }
 
 static void pe_kind(int32_t e)
 {
-    const node_t *cur = &snd[ui.track].p.node[pe.sel];
+    const node_t *cur = &pe_g()[pe.sel];
     char t[24];
     if (node_smp(cur->type)) {
         node_t *nd = pe_touch();
         const smp_t *sm;
         nd->rsv = (uint8_t)pe_first_smp(nd->rsv, e > 0 ? 1 : -1);
         sm = smp_get(nd->rsv);
-        sound_apply(ui.track);
+        pe_apply();
         app_say("SAMPLE", sm ? sm->name : "NONE");
     } else if (node_kinds(cur->type)) {
         static const char *const BQ[NBIQ] = {"LOW PASS", "HIGH PASS", "BAND PASS", "NOTCH", "PEAK", "ALL PASS"};
         node_t *nd = pe_touch();
         int nk = node_kinds(nd->type);
         nd->rsv = (uint8_t)((nd->rsv + (e > 0 ? 1 : nk - 1)) % nk);
-        sound_apply(ui.track);
+        pe_apply();
         if (nd->type == NT_BIQUAD)
             app_say("BIQUAD~", BQ[nd->rsv % NBIQ]);
         else {
@@ -148,7 +172,7 @@ static void pe_kind(int32_t e)
 
 static void pe_knob(int i, int32_t e)
 {
-    const node_t *cur = &snd[ui.track].p.node[pe.sel];
+    const node_t *cur = &pe_g()[pe.sel];
     char t[24];
     if (!cur->type) {
         app_say("EMPTY", "ALGO PUTS A BOX HERE");
@@ -163,6 +187,8 @@ static void pe_knob(int i, int32_t e)
         nd = pe_touch();
         nd->val[i] = (uint8_t)clamp((int32_t)nd->val[i] + accel(e), 0, 127);
         pe.inlet = (uint8_t)i;
+        if (pe.fx >= 0)
+            pe_apply();
         fmt_val(t, node_fmt(NODE_KIND[nd->type][i], nd->src[i] != 0), nd->val[i]);
         app_say(NODE_IN[nd->type][i], t);
     } else {                             /* K4: the cable into the inlet last turned: none, a box, a signal */
@@ -176,11 +202,13 @@ static void pe_knob(int i, int32_t e)
         s = nd->src[pe.inlet];
         for (tries = 0; tries < NSRC; tries++) {   /* the next source there is: an empty place is skipped */
             s = (s + (e > 0 ? 1 : NSRC - 1)) % NSRC;
-            if (!s || s >= SRC_NOTE || snd[ui.track].p.node[s - SRC_NODE0].type)
+            if (s == SRC_IN && pe.fx < 0)  /* inlet~ is an FX circuit's */
+                continue;
+            if (!s || s >= SRC_NOTE || pe_g()[s - SRC_NODE0].type)
                 break;
         }
         nd->src[pe.inlet] = (uint8_t)s;
-        sound_apply(ui.track);
+        pe_apply();
         pe_src_name(t, (uint8_t)s);
         app_say(NODE_IN[nd->type][pe.inlet], t);
     }
@@ -189,6 +217,10 @@ static void pe_knob(int i, int32_t e)
 static void pe_hold(void)
 {
     sound_t *s = &snd[ui.track];
+    if (pe.fx >= 0) {
+        app_say("FX PATCH", "NOTHING IS HELD HERE");
+        return;
+    }
     if (!s->p.node[pe.sel].type) {
         app_say("EMPTY", "NOTHING TO HOLD");
         return;
@@ -201,13 +233,20 @@ static void pe_hold(void)
 /* the canvas, smaller, and under it the box picked: what it is, its inlets (K1..K3) and the cable K4 sets */
 static void pe_draw(void)
 {
-    const node_t *nd = &snd[ui.track].p.node[pe.sel];
+    const node_t *nd = &pe_g()[pe.sel];
     char t[32], v[16];
-    int k, held = node_locked(&snd[ui.track].p, pe.sel);
+    int k, held = pe_held(pe.sel);
     uint32_t now = plat_ms();
     pd_h = 74;
     pd_sel = pe.sel;
-    pd_draw(ui.track, &eng_patch[ui.track], TC);
+    if (pe.fx >= 0) {                    /* an FX circuit: drawn as a patch with only its boxes */
+        static patch_t fp;
+        __builtin_memcpy(fp.node, eng_fx[pe.fx].node, sizeof fp.node);
+        pd_fx = pe.fx;
+        pd_draw(pe.fx < NTRACK ? pe.fx : ui.track, &fp, TC);
+        pd_fx = -1;
+    } else
+        pd_draw(ui.track, &eng_patch[ui.track], TC);
     pd_h = PD_H;
     pd_sel = -1;
     cv_rect(0, 98, 240, 33, C_PANEL);
@@ -226,8 +265,11 @@ static void pe_draw(void)
             v[0] = ' ', v[1] = 'f', int_text(nd->rsv % NFEXPR + 1, v + 2), text_cat(t, v);
     }
     pd_text(4, 98, t, C_TXT);            /* (the Pd font: lower case, the ~) */
-    cv_text(236 - text_w(&FONT_T, held ? "HELD" : "FREE"), 98, &FONT_T, held ? "HELD" : "FREE",
-            held ? C_PAULA : C_MUTE);
+    if (pe.fx >= 0)
+        cv_text(236 - text_w(&FONT_T, FX_CH_NAME(pe.fx)), 98, &FONT_T, FX_CH_NAME(pe.fx), C_MUTE);
+    else
+        cv_text(236 - text_w(&FONT_T, held ? "HELD" : "FREE"), 98, &FONT_T, held ? "HELD" : "FREE",
+                held ? C_PAULA : C_MUTE);
     for (k = 0; k < 4; k++) {
         int32_t x = k * 60;
         int lit = ui.knob_lit == k && now - ui.knob_at < 400u;

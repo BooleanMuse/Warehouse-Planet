@@ -251,14 +251,35 @@ def sections():
  ['SENDS', 'ECHO', 'SPACE', 'DUCK', 'RETURN'],
  ['ECHO', 'TIME', 'FDBK', 'TONE', 'WOW'],
  ['CLOUD', 'SIZE', 'DECAY', 'TONE', 'FREEZE'],
- ['INSERT', t('perillas del efecto', 'the effect\'s knobs'), '', '', ''],
+ ['INSERT', t('las del circuito FX', 'the FX circuit\'s'), '', '', 'MIX'],
+ ['MASTER FX', t('las del circuito FX', 'the FX circuit\'s'), '', '', 'MIX'],
 ])}</div></div>
 <ul>
 <li>{t('<b>SENDS</b>: cuánto manda la pista al eco y a la nube; DUCK baja los efectos cuando pega el bombo (pista 1); RETURN, el volumen de los efectos.', '<b>SENDS</b>: how much the track sends to the echo and the cloud; DUCK dips the effects when the kick hits (track 1); RETURN, the effects\' level.')}</li>
 <li>{t('<b>ECHO</b>: eco de cinta en tiempo musical (1/16 a 1/2), con wow.', '<b>ECHO</b>: tape echo in musical time (1/16 to 1/2), with wow.')}</li>
 <li>{t('<b>CLOUD</b>: reverb de nube; FREEZE la congela.', '<b>CLOUD</b>: cloud reverb; FREEZE freezes it.')}</li>
-<li>{t('<b>INSERT</b>: el efecto propio de la pista. {0} elige cuál: ECHO, COMB, DECIM, STUT, RING, CODEC (glitch de compresión), CHORUS, PHASER.'.format(B['ALGO']), '<b>INSERT</b>: the track\'s own effect. {0} picks which: ECHO, COMB, DECIM, STUT, RING, CODEC (compression glitch), CHORUS, PHASER.'.format(B['ALGO']))}</li>
+<li>{t('<b>INSERT</b> y <b>MASTER FX</b>: el circuito FX de la pista y el del master (abajo).', '<b>INSERT</b> and <b>MASTER FX</b>: the track\'s FX circuit and the master\'s (below).')}</li>
 </ul>
+''')
+
+    # ------------------------------------------------------------------ fx circuits
+    sec('Circuitos FX', 'FX circuits', f'''
+<div class="two">{shot('shots/m09-insert.png', 'El circuito FX de una pista: inlet~, el efecto, mix~ y outlet~.', 'A track\'s FX circuit: inlet~, the effect, mix~ and outlet~.')}
+<div><p>{t('Cada pista y el master pasan por su propio circuito de Pure Data. Empieza en <code>inlet~</code> (lo que suena), pasa por el efecto y termina en <code>mix~</code>, que mezcla seco y mojado con K4, antes de <code>outlet~</code>. En las filas INSERT (la pista elegida) y MASTER FX (después del eco y la nube):', 'Each track and the master run through a Pure Data circuit of their own. It starts at <code>inlet~</code> (what plays), goes through the effect and ends in <code>mix~</code>, dry and wet on K4, before <code>outlet~</code>. On the INSERT row (the chosen track) and the MASTER FX row (after the echo and the cloud):')}</p>
+<ul>
+<li>{t('{0}: un circuito nuevo con los dados; hacia atrás, el de antes.'.format(B['PRESET']), '{0}: a new circuit from the dice; backwards, the one before.'.format(B['PRESET']))}</li>
+<li>{t('{0}: lo muta (más rápido, más); hacia atrás, como estaba.'.format(B['ALGO']), '{0}: mutates it (faster, more); backwards, as it was.'.format(B['ALGO']))}</li>
+<li>{t('K1..K3: lo que importa en ese circuito (sus nombres arriba de las barras); K4: la mezcla.', 'K1..K3: what matters in that circuit (their names over the bars); K4: the mix.')}</li>
+<li>{t('{0}: lo abre caja por caja, como PATCH: cada objeto, sus números, sus cables (también <code>inlet~</code>).'.format(B['ENV']), '{0}: opens it box by box, as PATCH: each object, its numbers, its cables (<code>inlet~</code> too).'.format(B['ENV']))}</li>
+</ul></div></div>
+<p>{t('Los dados arman el circuito desde una familia. Los efectos de antes son familias ahora (SLAP, COMB, CRUSH, RING, CHORUS, PHASER), junto con WAH, DIRT y SHIFT, y cuatro cajas nuevas de cinta, para sonidos rotos y raros:', 'The dice build the circuit from a family. The effects from before are families now (SLAP, COMB, CRUSH, RING, CHORUS, PHASER), with WAH, DIRT and SHIFT, and four new tape boxes, for broken, strange sounds:')}</p>
+{table([t('Objeto', 'Object'), t('Qué hace', 'What it does')], [
+ ['<code>reverse~</code>', t('Graba lo que oye y lo devuelve en trozos al revés, al azar; a veces una octava abajo o arriba. LENGTH, CHANCE.', 'Records what it hears and plays it back in chunks backwards, at random; sometimes an octave down or up. LENGTH, CHANCE.')],
+ ['<code>shatter~</code>', t('El tono salta: octavas, quintas, saltos al azar, a veces glissando, a veces la caída del robot. RANGE, RATE.', 'The pitch jumps: octaves, fifths, random leaps, sometimes gliding, sometimes the robot\'s drop. RANGE, RATE.')],
+ ['<code>glitch~</code>', t('Repeticiones que se acortan, congelados de un grano, la cinta que se para. CHANCE, SIZE.', 'Repeats that get shorter, one-grain freezes, the tape stopping. CHANCE, SIZE.')],
+ ['<code>melt~</code>', t('Una cinta que se derrite: wow borracho, flutter, cortes, el agudo que se cae y bits que se pierden. WOW, LOSS.', 'A melting tape: drunk wow, flutter, dropouts, the treble sagging and bits lost. WOW, LOSS.')],
+])}
+<p>{t('La familia FREAK encadena dos o tres de ellas. El circuito puede moverse solo con el tiempo (<code>r note</code> es el pulso, <code>r gate</code> su mitad), con el nivel de la pista o con sus LFOs; las perillas FX de un sonido empujan las del circuito de su pista. ROLL ALL tira también los cinco circuitos. El proyecto los guarda enteros; una canción guardada guarda la familia, los dados y las perillas de cada uno.', 'The FREAK family chains two or three of them. The circuit can move by itself with the tempo (<code>r note</code> is the beat, <code>r gate</code> its first half), with the track\'s level or with its LFOs; a sound\'s FX knobs push its track\'s circuit\'s. ROLL ALL rolls the five circuits too. The project keeps them whole; a saved song keeps each one\'s family, dice and knobs.')}</p>
 ''')
 
     # ------------------------------------------------------------------ lfo

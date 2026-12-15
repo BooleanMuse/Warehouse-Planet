@@ -30,9 +30,9 @@ static const char* const PD_OBJ[NNT] = { "", "osc~", "saw~", "pulse~", "phasor~"
     "hip~", "bp~", "vcf~", "delread~", "adsr~", "decay~", "slew~", "mtof~", "outlet~", "tabplay~", "slice~", "grain~", "modal~",
     "pluck~", "vowel~", "wtbl~", ">~", "count~", "super~", "organ~", "piano~", "vox~", "break~",
     "-~", "/~", "min~", "max~", "clip~", "pow~", "exp~", "log~", "sqrt~", "cos~", "sig~", "dbtorms~", "%~", "samphold~", "rpole~", "rzero~", "biquad~", "bob~", "slop~", "cpole~", "rzero_rev~", "vd~", "line~", "vline~", "threshold~", "env~", "bonk~", "metro", "random", "drunk", "delay", "spigot", "tabread4~", "tabosc4~", "lrshift~", "sigmund~", "fexpr~", "ftom~", "select", "moses",
-    "paf~", "freqshift~", "blow~", "pitchshift~", "henon~" };
+    "paf~", "freqshift~", "blow~", "pitchshift~", "henon~", "reverse~", "shatter~", "glitch~", "melt~" };
 static const char* const PD_SRC[NSRC - SRC_NOTE] = { "r note", "r gate", "r vel", "r press", "r rand", "r k1", "r k2",
-    "r k3", "r k4", "r lfo1", "r lfo2", "r env1", "r env2" };
+    "r k3", "r k4", "r lfo1", "r lfo2", "r env1", "r env2", "inlet~" };
 static const char* const RS_NAME[NRS] = { "SAMPLE", "SLICE", "GRAIN", "DROP", "MODAL", "PLUCK", "VOICE", "WTBL", "FM",
     "SAW", "SQUARE", "STRING", "CHAOS", "NOISE", "HOOVER", "REESE", "STAB", "PIANO", "VOX", "BREAK",
     "TABLE", "EARS", "MATH", "BLOW" };

@@ -1,0 +1,48 @@
+# FX circuits: each track and the master run a Pd circuit (inlet~ .. mix~ .. outlet~) the dice build (fxgen.h,
+# docs/FX_CIRCUITS.md). On the FX page SELECT goes to INSERT (the track's) and MASTER FX; PRESET rolls a new one,
+# ALGO mutates it (back: as it was), K1..K4 bend it, ENV edits it box by box.
+#   app/build/host/warehouse-planet_host app/tests/fxcircuits.txt app/build/fxcircuits
+wait 600
+expect fxok 31
+expect fxsweep 0
+tap SEL
+tap FX
+expect page 5
+turn SELECT 3
+expect sprow 3
+turn PRESET 1
+expect fxok 31
+shot f0-track.png
+turn PRESET 1
+turn PRESET 1
+turn K1 -30
+turn K4 40
+turn ALGO 1
+turn ALGO 3
+expect fxok 31
+shot f1-mutated.png
+wav fxcircuits.wav
+tap PLAY
+wait 4000
+turn PRESET 1
+wait 3000
+turn SELECT 1
+expect sprow 4
+turn PRESET 1
+expect fxok 31
+shot f2-master.png
+wait 3000
+turn ALGO -1
+turn PRESET -1
+expect fxok 31
+tap ENV
+expect page 9
+turn SELECT 1
+turn ALGO 1
+turn K1 20
+shot f3-fxpatch.png
+wait 2000
+tap PLAY
+wait 1000
+wavstop
+expect prof 0

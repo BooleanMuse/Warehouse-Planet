@@ -26,9 +26,9 @@ static const char *const PD_OBJ[NNT] = {"", "osc~", "saw~", "pulse~", "phasor~",
     "hip~", "bp~", "vcf~", "delread~", "adsr~", "decay~", "slew~", "mtof~", "outlet~", "tabplay~", "slice~", "grain~", "modal~",
     "pluck~", "vowel~", "wtbl~", ">~", "count~", "super~", "organ~", "piano~", "vox~", "break~",
     "-~", "/~", "min~", "max~", "clip~", "pow~", "exp~", "log~", "sqrt~", "cos~", "sig~", "dbtorms~", "%~", "samphold~", "rpole~", "rzero~", "biquad~", "bob~", "slop~", "cpole~", "rzero_rev~", "vd~", "line~", "vline~", "threshold~", "env~", "bonk~", "metro", "random", "drunk", "delay", "spigot", "tabread4~", "tabosc4~", "lrshift~", "sigmund~", "fexpr~", "ftom~", "select", "moses",
-    "paf~", "freqshift~", "blow~", "pitchshift~", "henon~"};
+    "paf~", "freqshift~", "blow~", "pitchshift~", "henon~", "reverse~", "shatter~", "glitch~", "melt~"};
 static const char *const PD_SRC[NSRC - SRC_NOTE] = {"r note", "r gate", "r vel", "r press", "r rand", "r k1", "r k2",
-                                                     "r k3", "r k4", "r lfo1", "r lfo2", "r env1", "r env2"};
+                                                     "r k3", "r k4", "r lfo1", "r lfo2", "r env1", "r env2", "inlet~"};
 
 typedef struct {
     char txt[16];
@@ -41,6 +41,7 @@ typedef struct {
 static pd_item_t pd_it[PD_ITEMS];
 static int pd_h = PD_H;                  /* the canvas's height (the PATCH page leaves room under it) */
 static int8_t pd_sel = -1;               /* a box picked on the PATCH page: drawn inverted */
+static int8_t pd_fx = -1;                /* an FX circuit drawn (its channel): no chain after it, its own signals */
 static int pd_n;
 static int8_t pd_of_node[NNODE], pd_of_src[NSRC - SRC_NOTE];
 
@@ -163,8 +164,8 @@ static void pd_layout(const patch_t *p)
             it->row = (uint8_t)row[j];
             pd_of_node[j] = (int8_t)pd_n++;
         }
-    /* the hidden chain beside the outlet: filter, envelope, FX, the DAC */
-    {
+    /* the hidden chain beside the outlet: filter, envelope, the DAC (an FX circuit: none, its outlet goes on) */
+    if (pd_fx < 0) {
         static const char *const FI[NFI] = {"", "lop~", "bp~", "hip~", "notch~", "vowel~", "comb~", "ladder~"};
         static const char *const FXN[NFX] = {"", "echo~", "comb~", "decimate~", "stutter~", "ring~", "codec~", "chorus~",
                                              "phaser~"};
@@ -173,8 +174,7 @@ static void pd_layout(const patch_t *p)
         if (p->slot[SL_FILT].type && p->slot[SL_FILT].type < NFI)
             ch[nc++] = FI[p->slot[SL_FILT].type];
         ch[nc++] = p->slot[SL_AMP].type == AM_PERC ? "perc~" : "adsr~";
-        if (p->slot[SL_FX].type && p->slot[SL_FX].type < NFX)
-            ch[nc++] = FXN[p->slot[SL_FX].type];
+        (void)FXN;                       /* (the FX are the channel's circuits now: the FX button) */
         ch[nc++] = "dac~";
         for (c = 0; c < nc && pd_n < PD_ITEMS; c++) {
             pd_item_t *it = &pd_it[pd_n++];
@@ -302,7 +302,10 @@ static void pd_draw(int track, const patch_t *p, uint16_t col)
         if (it->node >= 0 && p->node[it->node].type != NT_PITCH) {
             float b[32], s = 0.0f;
             int i;
-            eng_node_probe(track, it->node, b, 32);
+            if (pd_fx >= 0)
+                eng_fx_probe(pd_fx, it->node, b, 32);
+            else
+                eng_node_probe(track, it->node, b, 32);
             for (i = 0; i < 32; i++)
                 s += fm_fabsf(b[i]);
             s *= 1.0f / 32.0f;

@@ -2632,7 +2632,7 @@ static int mut_once(sound_t *s)
         if (op < 4) {                    /* a value nudged */
             n->val[k] = (uint8_t)g_clamp((int)n->val[k] + g_in(10, 40) * (g_p(0.5f) ? 1 : -1), 0, 127);
         } else if (op < 6) {             /* a cable moved */
-            int s2 = g_p(0.7f) ? NS(g_r(NNODE)) : SRC_NOTE + g_r(NSRC - SRC_NOTE);
+            int s2 = g_p(0.7f) ? NS(g_r(NNODE)) : SRC_NOTE + g_r(SRC_IN - SRC_NOTE);   /* (inlet~ is an FX circuit's) */
             if (s2 == NS(j) || (s2 < SRC_NOTE && !p->node[s2 - SRC_NODE0].type))
                 continue;
             if (NODE_KIND[n->type][k] == IK_HZ && s2 < SRC_NOTE)

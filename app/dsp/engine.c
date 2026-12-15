@@ -24,14 +24,11 @@ static double pnow(void) { return ENG_CYC(); }
 #define ISR (1.0f / 44100.0f)
 #define CTRL 32u
 #define COMBN 1024u
-#define FXN 6144u                        /* a track's own FX: 0.14 s (the long echo is the SPACE bus) */
-#define FXMASK (FXN - 1u)
 
 patch_t eng_patch[NTRACK];
 global_t eng_global;
 
 static float comb_buf[ENG_VOICES][COMBN] PLAT_POOL;
-static int16_t fx_buf[NTRACK][FXN] PLAT_POOL;
 static nstate_t nst[ENG_VOICES] PLAT_POOL;                        /* each voice's PATCH graph */
 static int16_t ndl[ENG_VOICES][2][NODE_DELAY] PLAT_POOL;          /* and its two DELAY lines */
 /* EXPERIMENTAL (patch_t.rsv != 0): each key plays its own variant of the PATCH, made at the key's note-on from the
@@ -641,6 +638,8 @@ static void voice_run(voice_t *v, float *out, uint32_t n, const float *lval)
         c.lfo2 = lval[1];
         c.env1 = v->e1;
         c.env2 = v->e2;
+        c.in = 0;
+        c.tape = 0;
         if (vx[v - vo].on && p->rsv) {   /* EXPERIMENTAL: this key's variant over the live graph */
             node_t g[NNODE];
             const vx_t *x = &vx[v - vo];
@@ -959,223 +958,71 @@ static void voice_run(voice_t *v, float *out, uint32_t n, const float *lval)
         v->gate = 0;
 }
 
-/* ------------------------------------------------------------- a track's FX --- */
-/* CODEC: a lossy codec gone wrong, of our own. The track cut in frames (32, 64 or 128); each frame taken apart in
- * a Haar transform (halves and differences, level by level), its fine detail thrown away first as RATE falls (the
- * metallic smear of a starved bitrate), the rest quantized, and put back together. LOSS: frames lost, as packets
- * are, and covered as a cheap decoder would: the last frame again, the last frame backwards, silence, or its average
- * held. The rate wanders by itself a little (the codec adapting). A frame late (1.5 ms at 64). */
-#define CDC_MAX 128
-static float cdc_in[NTRACK][CDC_MAX], cdc_out[NTRACK][CDC_MAX], cdc_prev[NTRACK][CDC_MAX];
-static uint32_t cdc_pos[NTRACK], cdc_n[NTRACK] = {64, 64, 64, 64};
-static float cdc_drift[NTRACK];
-static void cdc_frame(int ti, float rate, float loss)
+/* ------------------------------------------------------------ FX circuits --- */
+/* Each channel's effect is a circuit (patch.h chfx_t, docs/FX_CIRCUITS.md): the four tracks' inserts and the
+ * MASTER's. They run a block of CTRL frames at a time, on this core, with the mix. */
+chfx_t eng_fx[NCHFX];
+static nstate_t fxst[NCHFX] PLAT_POOL;
+static int16_t fx_tape[NCHFX][NODE_TAPE] PLAT_POOL;
+static volatile uint8_t fx_new[NCHFX];  /* the app put a new circuit there: start it from silence */
+static float fx_env[NCHFX], fx_beat;
+static uint32_t fx_rng = 0x1234567u;
+
+void eng_fx_new(int i)
 {
-    static float x[CDC_MAX], tmp[CDC_MAX];
-    uint32_t N = cdc_n[ti], len, k, lvl;
-    float T;
-    cdc_drift[ti] = fm_clampf(cdc_drift[ti] + (frand01() - 0.5f) * 0.12f, -0.3f, 0.3f);
-    rate = fm_clampf(rate + cdc_drift[ti] * 0.5f, 0.0f, 1.0f);
-    if (frand01() < loss * loss) {       /* a frame lost: covered */
-        uint32_t how = (uint32_t)(frand01() * 4.0f);
-        float m = 0.0f;
-        for (k = 0; k < N; k++)
-            m += cdc_prev[ti][k];
-        m /= (float)N;
-        for (k = 0; k < N; k++)
-            cdc_out[ti][k] = how == 0 ? cdc_prev[ti][k] : how == 1 ? cdc_prev[ti][N - 1u - k] : how == 2 ? 0.0f : m;
-        return;
-    }
-    for (k = 0; k < N; k++)
-        x[k] = cdc_in[ti][k];
-    for (len = N; len > 1u; len >>= 1) { /* taken apart */
-        uint32_t h = len >> 1;
-        for (k = 0; k < h; k++) {
-            tmp[k] = (x[2u * k] + x[2u * k + 1u]) * 0.5f;
-            tmp[h + k] = (x[2u * k] - x[2u * k + 1u]) * 0.5f;
-        }
-        for (k = 0; k < len; k++)
-            x[k] = tmp[k];
-    }
-    T = (1.0f - rate) * (1.0f - rate) * 0.5f;
-    for (len = N, lvl = 0; len > 1u; len >>= 1, lvl++) {   /* the finest detail first, kept least */
-        uint32_t h = len >> 1;
-        float thr = T * fm_exp2f(-(float)lvl * 0.7f), step = thr * 0.8f + 0.004f;
-        for (k = h; k < len; k++) {
-            float c = x[k];
-            x[k] = fm_fabsf(c) < thr ? 0.0f : (float)(int32_t)(c / step + (c < 0.0f ? -0.5f : 0.5f)) * step;
-        }
-    }
-    for (len = 2; len <= N; len <<= 1) { /* and put back */
-        uint32_t h = len >> 1;
-        for (k = 0; k < h; k++) {
-            tmp[2u * k] = x[k] + x[h + k];
-            tmp[2u * k + 1u] = x[k] - x[h + k];
-        }
-        for (k = 0; k < len; k++)
-            x[k] = tmp[k];
-    }
-    for (k = 0; k < N; k++) {
-        cdc_out[ti][k] = x[k];
-        cdc_prev[ti][k] = x[k];
-    }
+    if (i >= 0 && i < NCHFX)
+        fx_new[i] = 1;
 }
 
-static void track_fx(int ti, float *buf, uint32_t n, const float *pv)
+static int fx_heard(int i)
 {
-    track_t *t = &tr[ti];
-    int16_t *fb = fx_buf[ti];
-    uint8_t type = eng_patch[ti].slot[SL_FX].type;
-    uint32_t i;
-    float mix = pv[3];
-    switch (type) {
-    case FX_ECHO: {
-        float d = 64.0f + pv[0] * pv[0] * (float)(FXN - 600u), fbk = pv[1] * 0.92f, wow = pv[2] * 180.0f;
-        for (i = 0; i < n; i++) {
-            float rp, fr, e;
-            uint32_t r0;
-            t->wow_ph = wrap1(t->wow_ph + 0.7f * ISR);
-            rp = (float)t->fw - d - wow * (1.0f + fm_sin_turns(t->wow_ph));
-            while (rp < 0.0f)
-                rp += (float)FXN;
-            r0 = (uint32_t)rp;
-            fr = rp - (float)r0;
-            e = ((float)fb[r0 & FXMASK] + ((float)fb[(r0 + 1u) & FXMASK] - (float)fb[r0 & FXMASK]) * fr) * (1.0f / 12000.0f);
-            t->fx_lp += (e - t->fx_lp) * 0.45f;
-            fb[t->fw & FXMASK] = (int16_t)(fm_clampf(buf[i] + t->fx_lp * fbk, -2.7f, 2.7f) * 12000.0f);
-            t->fw++;
-            buf[i] += t->fx_lp * mix;
-        }
-        break;
+    int j;
+    if (!eng_fx[i].on)
+        return 0;
+    for (j = 0; j < NNODE; j++)
+        if (eng_fx[i].node[j].type && eng_fx[i].node[j].type < NNT)
+            return 1;
+    return 0;
+}
+
+/* buf (m <= CTRL frames) through channel i's circuit; push: what the sound adds to its four knobs (the track's
+ * FX knobs bent and modulated), lfo: the sound's LFOs */
+static void fx_run(int i, float *buf, uint32_t m, const float *push, float lfo1, float lfo2)
+{
+    float in[CTRL], out[CTRL], lvl = 0.0f;
+    nctl_t c;
+    uint32_t k;
+    if (fx_new[i]) {
+        fx_new[i] = 0;
+        nodes_reset(&fxst[i], eng_fx[i].seed ^ 0x5EEDu * (uint32_t)(i + 1));
+        __builtin_memset(fx_tape[i], 0, sizeof fx_tape[i]);
     }
-    case FX_COMB: {
-        float d = SR / (40.0f * fm_exp2f(pv[0] * 7.0f)), fbk = pv[1] * 0.96f, damp = 1.0f - pv[2] * 0.9f;
-        for (i = 0; i < n; i++) {
-            float rp = (float)t->fw - d, e;
-            uint32_t r0;
-            if (rp < 0.0f)
-                rp += (float)FXN;
-            r0 = (uint32_t)rp;
-            e = (float)fb[r0 & FXMASK] * (1.0f / 12000.0f);
-            t->fx_lp += (e - t->fx_lp) * damp;
-            fb[t->fw & FXMASK] = (int16_t)(fm_clampf(buf[i] + t->fx_lp * fbk, -2.7f, 2.7f) * 12000.0f);
-            t->fw++;
-            buf[i] += t->fx_lp * mix;
-        }
-        break;
+    if (!fx_heard(i))
+        return;
+    for (k = 0; k < m; k++) {
+        in[k] = buf[k];
+        lvl += fm_fabsf(buf[k]);
     }
-    case FX_DECIM: {
-        float inc = fm_exp2f(-pv[0] * 7.0f), q = fm_exp2f(15.0f - pv[1] * 13.5f);
-        for (i = 0; i < n; i++) {
-            t->fx_ph += inc;
-            if (t->fx_ph >= 1.0f) {
-                t->fx_ph -= fm_floorf(t->fx_ph);
-                t->fx_hold = (float)(int32_t)(buf[i] * q) / q;
-            }
-            buf[i] += (t->fx_hold - buf[i]) * mix;
-        }
-        break;
-    }
-    case FX_STUTTER: {
-        uint32_t len = (uint32_t)(441.0f * fm_exp2f(pv[0] * 4.0f));   /* 10 ms .. 160 ms */
-        float speed = fm_exp2f((pv[2] - 0.5f) * 2.0f);
-        for (i = 0; i < n; i++) {
-            float x = buf[i];
-            fb[t->fw & FXMASK] = (int16_t)(fm_clampf(x, -2.7f, 2.7f) * 12000.0f);
-            t->fw++;
-            if (t->st_cnt == 0u) {        /* a slice boundary: repeat the last slice, or not */
-                t->st_len = len;
-                t->st_cnt = len;
-                if (frand01() < pv[1]) {
-                    if (!t->st_on) {
-                        t->st_start = t->fw - len;
-                        t->st_pos = 0.0f;
-                    }
-                    t->st_on = 1;
-                } else {
-                    t->st_on = 0;
-                }
-            }
-            t->st_cnt--;
-            if (t->st_on) {
-                uint32_t k = (uint32_t)t->st_pos;
-                float r = (float)fb[(t->st_start + k) & FXMASK] * (1.0f / 12000.0f);
-                t->st_pos += speed;
-                if (t->st_pos >= (float)t->st_len)
-                    t->st_pos -= (float)t->st_len;
-                buf[i] = x + (r - x) * mix;
-            }
-        }
-        break;
-    }
-    case FX_CODEC:
-        for (i = 0; i < n; i++) {
-            uint32_t p = cdc_pos[ti];
-            float y = cdc_out[ti][p];
-            cdc_in[ti][p] = buf[i];
-            if (++p >= cdc_n[ti]) {      /* a whole frame: through the codec */
-                cdc_frame(ti, pv[0], pv[1]);
-                cdc_n[ti] = pv[2] < 0.33f ? 32u : pv[2] < 0.66f ? 64u : 128u;
-                p = 0;
-            }
-            cdc_pos[ti] = p;
-            buf[i] += (y - buf[i]) * mix;
-        }
-        break;
-    case FX_CHORUS: {                    /* two taps swaying around 5..20 ms, a little fed back */
-        float rate = 0.08f + pv[0] * pv[0] * 5.0f, depth = pv[1] * 300.0f, fbk = pv[2] * 0.6f;
-        for (i = 0; i < n; i++) {
-            float y = 0.0f;
-            int k;
-            t->mod_ph = wrap1(t->mod_ph + rate * ISR);
-            for (k = 0; k < 2; k++) {
-                float rp = (float)t->fw - 300.0f - depth * (1.0f + fm_sin_turns(t->mod_ph + 0.5f * (float)k)), fr;
-                uint32_t r0;
-                if (rp < 0.0f)
-                    rp += (float)FXN;
-                r0 = (uint32_t)rp;
-                fr = rp - (float)r0;
-                y += ((float)fb[r0 & FXMASK] + ((float)fb[(r0 + 1u) & FXMASK] - (float)fb[r0 & FXMASK]) * fr) *
-                     (1.0f / 12000.0f);
-            }
-            y *= 0.5f;
-            fb[t->fw & FXMASK] = (int16_t)(fm_clampf(buf[i] + y * fbk, -2.7f, 2.7f) * 12000.0f);
-            t->fw++;
-            buf[i] += (y - buf[i]) * mix * 0.5f;
-        }
-        break;
-    }
-    case FX_PHASER: {                    /* four all-passes swept 200 Hz .. 4 kHz: the notches move */
-        float rate = 0.05f + pv[0] * pv[0] * 4.0f, depth = pv[1], fbk = pv[2] * 0.85f, a, w;
-        int k;
-        t->mod_ph = wrap1(t->mod_ph + rate * (float)n * ISR);
-        w = 3.14159265f * 200.0f * fm_exp2f(depth * 4.3f * 0.5f * (1.0f + fm_sin_turns(t->mod_ph))) * ISR;
-        a = (w - 1.0f) / (w + 1.0f);     /* tan(w) ~ w down here */
-        for (i = 0; i < n; i++) {
-            float x = buf[i] + t->ap_y * fbk, y = x;
-            for (k = 0; k < 4; k++) {    /* y = -a x + (x1 + a y1), folded in one state */
-                float v = y - a * t->ap[k];
-                float out = a * v + t->ap[k];
-                t->ap[k] = v;
-                y = out;
-            }
-            t->ap_y = fm_flush(y);
-            buf[i] += (y - buf[i]) * mix * 0.5f;
-        }
-        for (k = 0; k < 4; k++)
-            t->ap[k] = fm_flush(t->ap[k]);
-        break;
-    }
-    case FX_RING: {
-        float inc = 20.0f * fm_exp2f(pv[0] * 10.0f) * ISR;
-        for (i = 0; i < n; i++) {
-            t->fx_ph = wrap1(t->fx_ph + inc);
-            buf[i] += (buf[i] * fm_sin_turns(t->fx_ph) - buf[i]) * mix;
-        }
-        break;
-    }
-    default: break;
-    }
+    fx_env[i] += (lvl / (float)m * 1.6f - fx_env[i]) * 0.08f;
+    fx_rng ^= fx_rng << 13;
+    fx_rng ^= fx_rng >> 17;
+    fx_rng ^= fx_rng << 5;
+    c.note_hz = (float)(60u + eng_global.tempo) * (1.0f / 60.0f);   /* r note: the beat */
+    c.gate = fx_beat < 0.5f ? 1.0f : 0.0f;                           /* r gate: the beat's first half */
+    c.vel = 1.0f;
+    c.press = 0.0f;
+    c.rnd = (float)(fx_rng >> 8) * (1.0f / 16777216.0f);
+    for (k = 0; k < NKNOB; k++)
+        c.m[k] = fm_clampf(k01(eng_fx[i].k[k]) + (push ? push[k] : 0.0f), 0.0f, 1.0f);
+    c.lfo1 = lfo1;
+    c.lfo2 = lfo2;
+    c.env1 = fm_minf(fx_env[i], 1.0f);
+    c.env2 = c.env1;
+    c.in = in;
+    c.tape = fx_tape[i];
+    nodes_run(eng_fx[i].node, &c, &fxst[i], 0, 0, out, m);
+    for (k = 0; k < m; k++)
+        buf[k] = out[k];
 }
 
 /* ------------------------------------------------------------------- render --- */
@@ -1306,6 +1153,9 @@ static void render_block(int32_t *lr, uint32_t n, float gain)
                                           * the dearest first, each to the core with less so far; the second core on
                                           * a tie (the first has the mix too) */
         int tc[NTRACK], vc[ENG_VOICES], ord[ENG_VOICES], nv = 0, load[2] = {0, 0}, a, b;
+        for (a = 0; a < NCHFX; a++)      /* the FX circuits run here, with the mix */
+            if (fx_heard(a))
+                load[0] += graph_cost(eng_fx[a].node) + 20;
         for (ti = 0; ti < NTRACK; ti++)
             tc[ti] = 60 + (eng_patch[ti].slot[SL_OSCA].type == OA_PATCH ? graph_cost(eng_patch[ti].node) : 0);
         for (vi = 0; vi < ENG_VOICES; vi++)
@@ -1358,7 +1208,12 @@ static void render_block(int32_t *lr, uint32_t n, float gain)
             }
             sources(&vo[t->last_voice], lv[c][ti], src);
             modulate(p, src, pv, &pm, &lvl, &pan);
-            track_fx(ti, tb[ti], m, pv[SL_FX]);
+            {                            /* the channel's circuit: the sound's FX knobs push its knobs */
+                float push[NKNOB];
+                for (i = 0; i < NKNOB; i++)
+                    push[i] = pv[SL_FX][i] - k01(p->slot[SL_FX].k[i]);
+                fx_run(ti, tb[ti], m, push, t->lval[0], t->lval[1]);
+            }
             level = k01(p->level);
             level = level * level * lvl;
             tlev[ti] = level;
@@ -1467,6 +1322,19 @@ static void render_block(int32_t *lr, uint32_t n, float gain)
                 PT(b1);
                 PADD(2, b0, b1);
             }
+            if (fx_heard(FX_MASTER)) {   /* the MASTER's circuit, on the middle; the sides kept */
+                float mid[CTRL], wet[CTRL];
+                for (i = 0; i < m; i++)
+                    wet[i] = mid[i] = 0.5f * (bl[i] + br[i]);
+                fx_run(FX_MASTER, wet, m, 0, 0.0f, 0.0f);
+                for (i = 0; i < m; i++) {
+                    bl[i] += wet[i] - mid[i];
+                    br[i] += wet[i] - mid[i];
+                }
+            } else
+                fx_run(FX_MASTER, bl, 0, 0, 0.0f, 0.0f);
+            fx_beat += (float)m * ISR * (float)(60u + g->tempo) * (1.0f / 60.0f);
+            fx_beat -= fm_floorf(fx_beat);
         }
         for (i = 0; i < m; i++) {
             float l = bl[i], r = br[i];
@@ -1509,6 +1377,16 @@ static void render_block(int32_t *lr, uint32_t n, float gain)
         PADD(1, p1, p9);
     }
 #endif
+}
+
+uint32_t eng_fx_probe(int ch, int node, float *dst, uint32_t n)
+{
+    uint32_t i;
+    if (n > NODE_BLOCK)
+        n = NODE_BLOCK;
+    for (i = 0; i < n; i++)
+        dst[i] = ch >= 0 && ch < NCHFX && node >= 0 && node < NNODE ? fxst[ch].out[node][i] : 0.0f;
+    return n;
 }
 
 uint32_t eng_node_probe(int track, int node, float *dst, uint32_t n)

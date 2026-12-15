@@ -169,10 +169,44 @@ uint32_t nodes_live(const node_t *g)
     return live;
 }
 
+/* a circuit's tape read between samples: pos in its own (half-rate) samples, anywhere: wrapped */
+static inline float tape_rd(const int16_t *b, uint32_t len, float pos)
+{
+    uint32_t r0;
+    float fr, a;
+    float l = (float)len;
+    if (pos < 0.0f)                      /* (the reads stay within a length or two of the tape: no division) */
+        pos += pos < -l ? 2.0f * l : l;
+    if (pos >= l)
+        pos -= pos >= 2.0f * l ? 2.0f * l : l;
+    if (!(pos >= 0.0f && pos < l))
+        pos = 0.0f;
+    r0 = (uint32_t)pos;
+    if (r0 >= len)
+        r0 = 0;
+    fr = pos - (float)r0;
+    a = (float)b[r0];
+    return (a + ((float)b[r0 + 1u >= len ? 0u : r0 + 1u] - a) * fr) * (1.0f / 8192.0f);
+}
+/* the delay-line boxes: two lines of NODE_DELAY, a voice's or the front of an FX circuit's tape */
+static inline int node_line(int t) { return t == NT_DELAY || t == NT_PLUCK || t == NT_VD || t == NT_BLOW || t == NT_PSHIFT; }
+
 void nodes_run(const node_t *g, const nctl_t *c, nstate_t *s, int16_t *dl0, int16_t *dl1, float *out, uint32_t n)
 {
-    int j, k, outs = 0, last = -1, ndl = 0, ngr = 0;
-    uint32_t i;
+    int j, k, outs = 0, last = -1, ndl = 0, ngr = 0, ntp = 0;
+    uint32_t i, tbase = 0, tlen = 0;
+    if (c->tape) {                       /* an FX circuit: its lines at the tape's front, the tape boxes share the rest */
+        int lines = 0, tapes = 0;
+        dl0 = c->tape;
+        dl1 = c->tape + NODE_DELAY;
+        for (j = 0; j < NNODE; j++)
+            if (g[j].type && g[j].type < NNT) {
+                lines += node_line(g[j].type);
+                tapes += node_tape(g[j].type);
+            }
+        tbase = NODE_DELAY * (uint32_t)(lines < 2 ? lines : 2);
+        tlen = tapes ? (NODE_TAPE - tbase) / (uint32_t)tapes : 0u;
+    }
     for (i = 0; i < n; i++)
         out[i] = 0.0f;
     for (j = 0; j < NNODE; j++) {
@@ -211,6 +245,12 @@ void nodes_run(const node_t *g, const nctl_t *c, nstate_t *s, int16_t *dl0, int1
             mul[k] = m;
             if (src < SRC_NODE0 + NNODE) {
                 p[k] = s->out[src - SRC_NODE0];
+                continue;
+            }
+            if (src == SRC_IN) {         /* inlet~: the channel, sample by sample (a voice hears nothing there) */
+                p[k] = c->in;
+                if (!c->in)
+                    mul[k] = 0.0f;
                 continue;
             }
             switch (src) {
@@ -1683,6 +1723,175 @@ void nodes_run(const node_t *g, const nctl_t *c, nstate_t *s, int16_t *dl0, int1
             st[0] = x;
             st[1] = y;
             st[2] = ph;
+            break;
+        }
+        /* ---- the tape boxes (an FX circuit's): each records its inlet at half rate into its share of the tape and
+         * plays it back in its own way; with no tape (in a voice) or too small a share they pass the input */
+        case NT_REVERSE: case NT_SHATTER: case NT_GLITCH: case NT_MELT: {
+            float *e = s->ex[j];
+            uint32_t L = tlen, base = tbase + (uint32_t)ntp * tlen, *w = &s->u[j];
+            int16_t *b = c->tape && L >= 256u ? c->tape + base : 0;
+            ntp++;
+            if (!b) {
+                for (i = 0; i < n; i++)
+                    o[i] = IN(0, i);
+                break;
+            }
+            if (*w >= L)
+                *w = 0;
+            /* what moves slowly, once a block: SHATTER's jump and glide, MELT's drunk walks, filter and bits */
+            float sh_ratio = 1.0f, sh_win = 1.0f, sh_iw = 1.0f, ml_wow = 0.0f, ml_loss = 0.0f, ml_cf = 0.0f, ml_q = 1.0f,
+                  ml_iq = 1.0f, ml_dd = 0.0f;
+            if (ty == NT_SHATTER) {      /* e: 0 now (semitones), 1 where to, 2 glide */
+                float rng = c01(IN(1, 0)) * 24.0f, rate = fm_fabsf(IN(2, 0));
+                if (rnd1(&s->rng) < rate * (float)n * ISR) {   /* a jump */
+                    float r = rnd1(&s->rng), sgn = rnd1(&s->rng) < 0.5f ? -1.0f : 1.0f, to;
+                    if (r < 0.4f && rng >= 12.0f)
+                        to = sgn * (rng >= 24.0f && rnd1(&s->rng) < 0.5f ? 24.0f : 12.0f);
+                    else if (r < 0.65f && rng >= 7.0f)
+                        to = sgn * 7.0f;
+                    else
+                        to = fm_floorf((rnd1(&s->rng) * 2.0f - 1.0f) * rng + 0.5f);
+                    if (rng > 20.0f && rnd1(&s->rng) < 0.12f)
+                        to = -24.0f;     /* the robot's drop */
+                    e[1] = to;
+                    e[2] = rnd1(&s->rng) < 0.5f ? 1.0f : 0.012f + rnd1(&s->rng) * 0.1f;   /* a step, or a glide */
+                }
+                e[0] += (e[1] - e[0]) * e[2];
+                sh_ratio = exp2_q(e[0] * (1.0f / 12.0f));
+                sh_win = fm_minf(1100.0f, (float)L * 0.45f);
+                sh_iw = (1.0f - sh_ratio) * 0.5f / sh_win;
+            } else if (ty == NT_MELT) {  /* e: 0 the drunk wow, 1 the flutter's phase, 2 the dropout's gain, 3 the
+                                          * sagging filter, 4 another drunk (the filter's), 5 the wow a block ago */
+                float cf;
+                ml_wow = c01(IN(1, 0));
+                ml_loss = c01(IN(2, 0));
+                e[5] = e[0];
+                e[0] = fm_clampf(e[0] + rnd2(&s->rng) * 0.011f - e[0] * 0.0006f, -1.0f, 1.0f);
+                e[4] = fm_clampf(e[4] + rnd2(&s->rng) * 0.0057f, 0.0f, 1.0f);
+                ml_dd = (e[0] - e[5]) / (float)n;
+                cf = 0.05f + 0.9f * (1.0f - ml_loss * 0.85f) * (0.55f + 0.45f * e[4]);
+                ml_cf = cf * cf;
+                ml_q = exp2_q(15.0f - ml_loss * 11.0f);
+                ml_iq = 1.0f / ml_q;
+                if (rnd1(&s->rng) < ml_loss * 1.5f * (float)n * ISR)
+                    e[2] = 0.05f + rnd1(&s->rng) * 0.3f;   /* a dropout */
+            }
+            for (i = 0; i < n; i++) {
+                float x = IN(0, i), y = x, wp;
+                /* the recording: two samples averaged into one */
+                if (e[6] > 0.5f) {
+                    b[*w] = (int16_t)(fm_clampf((e[7] + x) * 0.5f, -3.9f, 3.9f) * 8192.0f);
+                    *w = *w + 1u >= L ? 0u : *w + 1u;
+                    e[6] = 0.0f;
+                } else {
+                    e[7] = x;
+                    e[6] = 1.0f;
+                }
+                wp = (float)*w + 0.5f * e[6];
+                if (ty == NT_REVERSE) {  /* st: 0 backwards?, 1 where, 2 samples left, 3 speed; e: 0 done, 1 all */
+                    if (st[2] <= 0.0f) {
+                        float lc = 64.0f + c01(IN(1, i)) * ((float)L * 0.9f - 64.0f), r = rnd1(&s->rng);
+                        lc = fm_clampf(lc * (0.5f + rnd1(&s->rng)), 48.0f, (float)L * 0.9f);
+                        if (rnd1(&s->rng) < c01(IN(2, i))) {
+                            st[0] = 1.0f;
+                            st[1] = wp;
+                            st[3] = r < 0.7f ? 0.5f : r < 0.85f ? 0.25f : 1.0f;   /* as it was, an octave down, up */
+                            st[2] = lc / st[3];
+                        } else {
+                            st[0] = 0.0f;
+                            st[2] = lc * 2.0f;
+                        }
+                        e[0] = 0.0f;
+                        e[1] = st[2];
+                    }
+                    if (st[0] > 0.5f) {
+                        float r = tape_rd(b, L, st[1]), env = fm_minf(fm_minf(e[0], st[2]) * (1.0f / 96.0f), 1.0f);
+                        st[1] -= st[3];
+                        y = x + (r - x) * env;
+                    }
+                    e[0] += 1.0f;
+                    st[2] -= 1.0f;
+                } else if (ty == NT_SHATTER) {   /* st: 0 the taps' phase (two taps half a window apart, their
+                                                  * triangles summing to one) */
+                    float pp, q2, g;
+                    st[0] += sh_iw;
+                    st[0] -= st[0] >= 1.0f ? 1.0f : st[0] < 0.0f ? -1.0f : 0.0f;
+                    pp = st[0];
+                    q2 = pp + 0.5f >= 1.0f ? pp - 0.5f : pp + 0.5f;
+                    g = 1.0f - fm_fabsf(2.0f * pp - 1.0f);
+                    y = g * tape_rd(b, L, wp - (pp * sh_win + 2.0f)) + (1.0f - g) * tape_rd(b, L, wp - (q2 * sh_win + 2.0f));
+                } else if (ty == NT_GLITCH) {   /* st: 0 what (0 by, 1 roll, 2 freeze, 3 stop), 1 where in the slice,
+                                                 * 2 samples left, 3 speed; e: 0 the slice's start, 1 its length,
+                                                 * 2 repeats left, 3 since its start */
+                    float sz = c01(IN(2, i)), ls = 128.0f + sz * sz * ((float)L * 0.8f - 128.0f);
+                    if (st[2] <= 0.0f) {
+                        if (st[0] == 1.0f && e[2] > 0.0f) {   /* a roll goes on, each repeat shorter */
+                            e[2] -= 1.0f;
+                            e[1] = fm_maxf(e[1] * 0.72f, 24.0f);
+                            st[1] = 0.0f;
+                            st[2] = e[1] * 2.0f;
+                            e[3] = 0.0f;
+                        } else if (rnd1(&s->rng) < c01(IN(1, i))) {
+                            float r = rnd1(&s->rng);
+                            st[1] = 0.0f;
+                            e[3] = 0.0f;
+                            if (r < 0.55f) {
+                                st[0] = 1.0f;
+                                e[1] = ls;
+                                e[0] = wp - ls;
+                                e[2] = (float)(1 + (int)(rnd1(&s->rng) * 7.0f));
+                                st[3] = 0.5f;
+                                st[2] = ls * 2.0f;
+                            } else if (r < 0.8f) {
+                                st[0] = 2.0f;
+                                e[1] = 64.0f + rnd1(&s->rng) * 192.0f;
+                                e[0] = wp - e[1];
+                                st[3] = 0.5f;
+                                st[2] = ls * 2.0f;
+                            } else {
+                                st[0] = 3.0f;
+                                e[0] = wp - 4.0f;
+                                e[1] = ls;
+                                st[3] = 0.5f;
+                                st[2] = ls * 2.0f;
+                            }
+                        } else {
+                            st[0] = 0.0f;
+                            st[2] = ls * 2.0f;
+                        }
+                    }
+                    if (st[0] > 0.5f) {
+                        float r, env;
+                        if (st[0] == 3.0f) {   /* the tape stops: it reads on ever slower, from where it stopped */
+                            st[3] = fm_maxf(st[3] - 0.5f / fm_maxf(e[1] * 2.0f, 1.0f), 0.0f);
+                            r = tape_rd(b, L, e[0] + st[1]) * (0.3f + 1.4f * st[3]);
+                        } else {
+                            if (st[1] >= e[1])
+                                st[1] -= e[1];
+                            r = tape_rd(b, L, e[0] + st[1]);
+                        }
+                        st[1] += st[3];
+                        env = fm_minf(fm_minf(e[3], st[2]) * (1.0f / 48.0f), 1.0f);
+                        y = x + (r - x) * env;
+                    }
+                    e[3] += 1.0f;
+                    st[2] -= 1.0f;
+                } else {                 /* MELT: the wow glides through the block, the flutter turns */
+                    float d;
+                    e[1] += 7.3f * ISR;
+                    e[1] -= e[1] >= 1.0f ? 1.0f : 0.0f;
+                    d = 260.0f + ml_wow * (220.0f * (e[5] + ml_dd * (float)i) + 30.0f * sin_t(e[1]));
+                    d = fm_clampf(d, 8.0f, (float)L - 8.0f);
+                    y = tape_rd(b, L, wp - d) * e[2];
+                    e[2] += (1.0f - e[2]) * 0.0006f;
+                    e[3] = fm_flush(e[3] + (y - e[3]) * ml_cf);
+                    y = fm_clampf(e[3] * 1.3f, -1.5f, 1.5f);
+                    y -= y * y * y * (1.0f / 6.75f);       /* the tape's soft saturation (a cubic, 1 at 1.5) */
+                    y = (float)(int32_t)(y * ml_q) * ml_iq;
+                }
+                o[i] = y;
+            }
             break;
         }
         case NT_OUT:
