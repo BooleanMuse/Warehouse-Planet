@@ -30,13 +30,15 @@ emcc -O2 companion/src/wpcode.c companion/src/modcard.c companion/src/web_cards.
     -sEXPORTED_FUNCTIONS=_malloc,_free,_wc_frame,_wc_count,_wc_got,_wc_last,_wc_kind,_wc_name,_wc_file,_wc_file_n,_wc_reset \
     -sEXPORTED_RUNTIME_METHODS=HEAPU8,UTF8ToString
 for p in "$OUT/manual/index.html" "$OUT/install/index.html" "$OUT/emu/index.html" "$OUT/cards/index.html"; do
-    "$PY" - "$p" app/site/rave.css app/site/emu.css <<'PYEOF'
+    "$PY" - "$p" app/site/rave.css app/site/emu.css app/site/emu_phone.js <<'PYEOF'
 import sys
 p, css, emu = sys.argv[1], open(sys.argv[2], encoding="utf-8").read(), open(sys.argv[3], encoding="utf-8").read()
+phone = open(sys.argv[4], encoding="utf-8").read()
 s = open(p, encoding="utf-8").read()
 if p.endswith("emu/index.html"):
     css += emu
     s = s.replace("<h1>WAREHOUSE-PLANET</h1>", '<h1><img src="../img/title.png" alt="WAREHOUSE PLANET"></h1>', 1)
+    s = s.replace("</body>", "<script>\n" + phone + "</script>\n</body>", 1)   # the panel rearranged on a phone
 s = s.replace("</head>", "<style>\n" + css + "</style>\n</head>", 1)
 open(p, "w", encoding="utf-8").write(s)
 PYEOF

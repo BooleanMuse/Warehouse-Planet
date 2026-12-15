@@ -71,11 +71,11 @@ inline SlotSample SmpTo8k(const SlotSample& s) {
 
 // ------------------------------------------------------------ the drawing ---
 namespace card {
-inline Font hand{};
-inline Image backSample{}, backSoft{}, modder{}, heads[4]{};
+inline bool ready = false;
+inline Image backSample{}, backSoft{}, heads[4]{};
 inline void Init() {
-    if (hand.texture.id) return;
-    hand = LoadFontFromMemory(".ttf", CARD_FONT_TTF, (int)sizeof CARD_FONT_TTF, 160, nullptr, 0);
+    if (ready) return;
+    ready = true;
     auto load = [](const unsigned char* d, int n) {
         int w, h; unsigned char* p = card_img_load(d, n, &w, &h, 4);
         Image im = GenImageColor(w, h, BLANK);
@@ -84,7 +84,6 @@ inline void Init() {
     };
     backSample = load(CARD_BACK_SAMPLE_JPG, (int)sizeof CARD_BACK_SAMPLE_JPG);
     backSoft = load(CARD_BACK_SOFT_JPG, (int)sizeof CARD_BACK_SOFT_JPG);
-    modder = load(CARD_MODDER_PNG, (int)sizeof CARD_MODDER_PNG);
     const unsigned char* H[4] = { CARD_HEAD1_PNG, CARD_HEAD2_PNG, CARD_HEAD3_PNG, CARD_HEAD4_PNG };
     const int HN[4] = { (int)sizeof CARD_HEAD1_PNG, (int)sizeof CARD_HEAD2_PNG, (int)sizeof CARD_HEAD3_PNG, (int)sizeof CARD_HEAD4_PNG };
     for (int i = 0; i < 4; i++) heads[i] = load(H[i], HN[i]);
@@ -117,15 +116,109 @@ inline float Pix(Image& d, const std::string& s, float x, float y, int k, Color 
     UnloadImage(t);
     return w;
 }
-// Skarmuse's lettering, as big as fits w
-inline void Hand(Image& d, const std::string& s, float x, float y, float size, float w, Color c) {
-    if (s.empty()) return;
-    Vector2 m = MeasureTextEx(hand, s.c_str(), 160, 4);
-    float k = std::min(size / 160.0f, w / std::max(1.0f, m.x));
-    Image t = ImageTextEx(hand, s.c_str(), 160, 4, c);
-    ImageResize(&t, std::max(1, (int)(t.width * k)), std::max(1, (int)(t.height * k)));
-    ImageDraw(&d, t, { 0, 0, (float)t.width, (float)t.height }, { x, y, (float)t.width, (float)t.height }, WHITE);
+// ---- the firmware's WORKBENCH + CRACKTRO (app/amiga.h), at a card's size: one screen pixel is K card pixels
+static const int K = 6;
+static const Color CC_BG = { 0, 24, 65, 255 }, CC_WBG = { 170, 170, 178, 255 }, CC_WSTRIPE = { 124, 124, 140, 255 },
+                   CC_WHI = { 255, 255, 255, 255 }, CC_WBK = { 0, 0, 0, 255 }, CC_LIT = { 96, 150, 230, 255 },
+                   CC_PANEL = { 16, 12, 24, 255 }, CC_TXT = { 172, 196, 236, 255 }, CC_YEL = { 213, 222, 82, 255 };
+inline int Sin(int a) { return (int)lround(127 * sin((a & 255) * 6.2831853 / 256)); }       // the firmware's table
+inline Color Mix(Color a, Color b, float t) {
+    t = std::clamp(t, 0.0f, 1.0f);
+    return { (unsigned char)(a.r + (b.r - a.r) * t), (unsigned char)(a.g + (b.g - a.g) * t), (unsigned char)(a.b + (b.b - a.b) * t), 255 };
+}
+inline void Box(Image& d, int x, int y, int w, int h, Color c) { ImageDrawRectangle(&d, x, y, w, h, c); }
+inline void Bevel(Image& d, int x, int y, int w, int h, Color hi, Color lo) {
+    Box(d, x, y, w, K, hi); Box(d, x, y, K, h, hi); Box(d, x, y + h - K, w, K, lo); Box(d, x + w - K, y, K, h, lo);
+}
+inline void Gadget(Image& d, int x, int y, int w, int h) { Box(d, x, y, w, h, CC_WBG); Bevel(d, x, y, w, h, CC_WHI, CC_WBK); }
+inline void TitleBar(Image& d, int x, int y, int w, int h) {
+    Box(d, x, y, w, h, CC_WBG);
+    for (int r = y + 3 * K; r < y + h - 3 * K; r += 2 * K) Box(d, x + 2 * K, r, w - 4 * K, K, CC_WSTRIPE);
+    Bevel(d, x, y, w, h, CC_WHI, CC_WBK);
+}
+inline void Depth(Image& d, int x, int y) {                  // two boxes, one over the other
+    Gadget(d, x, y, 18 * K, 17 * K);
+    Box(d, x + 3 * K, y + 3 * K, 8 * K, 6 * K, CC_WBK); Box(d, x + 4 * K, y + 4 * K, 6 * K, 4 * K, CC_WBG);
+    Box(d, x + 7 * K, y + 7 * K, 8 * K, 7 * K, CC_WBK); Box(d, x + 8 * K, y + 8 * K, 6 * K, 5 * K, CC_WHI);
+}
+inline float BarText(Image& d, const std::string& s, int x, int y, int k, Color c) {   // a grey plate under the words
+    float w = Pix(d, s, 0, 0, k, c, true);
+    Box(d, x - 3 * K, y - K, (int)w + 6 * K, 10 * k + 2 * K, CC_WBG);
+    return Pix(d, s, (float)x, (float)y, k, c);
+}
+// a window: its striped title bar with words and the depth gadget, the sides lit left and dark right
+inline void Window(Image& d, int x, int y, int w, int h, const std::string& title, const std::string& right, Color acc) {
+    const int tb = 22 * K;
+    Box(d, x, y + tb, w, h - tb, CC_BG);
+    TitleBar(d, x, y, w, tb);
+    Box(d, x + 3 * K, y + 3 * K, 16 * K, 16 * K, acc); Bevel(d, x + 3 * K, y + 3 * K, 16 * K, 16 * K, CC_WHI, CC_WBK);
+    BarText(d, title, x + 25 * K, y + 6 * K, K, CC_WBK);
+    if (!right.empty()) { float rw = Pix(d, right, 0, 0, K, CC_WBK, true); BarText(d, right, x + w - 26 * K - (int)rw, y + 6 * K, K, { 0, 64, 139, 255 }); }
+    Depth(d, x + w - 21 * K, y + 2 * K + K / 2);
+    Box(d, x, y + tb, K, h - tb, CC_LIT); Box(d, x + w - K, y + tb, K, h - tb, CC_WBK); Box(d, x, y + h - K, w, K, CC_WBK);
+}
+// a still starfield: three depths, a whole pixel each
+inline void Stars(Image& d, Rectangle r, uint32_t seed, int n) {
+    for (int i = 0; i < n; i++) {
+        seed = seed * 1664525u + 1013904223u; int x = (int)(r.x + (seed >> 8) % (uint32_t)r.width);
+        seed = seed * 1664525u + 1013904223u; int y = (int)(r.y + (seed >> 8) % (uint32_t)r.height);
+        int z = (seed >> 4) % 3;
+        Box(d, x - x % K, y - y % K, K, K, z == 0 ? CC_WHI : z == 1 ? Color{ 140, 150, 190, 255 } : Color{ 60, 80, 130, 255 });
+    }
+}
+// a copper bar: the colour rising to white in the middle and back, one colour a line (K card lines)
+inline void Copper(Image& d, int x, int y, int w, int h, Color bg, Color c) {
+    int m = h / 2;
+    for (int r = 0; r < h; r += K) {
+        int dd = r < m ? r : h - K - r; float t = (float)dd / std::max(1, m);
+        Box(d, x, y + r, w, K, t > 0.78f ? Mix(c, CC_WHI, (t - 0.78f) * 3.5f) : Mix(bg, c, t * 1.25f));
+    }
+}
+// plasma, in 2x2 screen cells: three sine waves summed pick one of the colour's shades
+inline void Plasma(Image& d, Rectangle r, Color c, int ph) {
+    int cs = 2 * K;
+    for (int j = 0; j * cs < r.height; j++)
+        for (int i = 0; i * cs < r.width; i++) {
+            int v = Sin(i * 9 + ph) + Sin(j * 11 - ph * 2) + Sin((i + j) * 6 + ph * 3);      // -381 .. 381
+            float t = (v + 381) / 762.0f; t = t < 0.5f ? t * 2 : 2 - t * 2;                     // a triangle: it cycles
+            int bands = (int)(t * 8); float tt = bands / 8.0f;
+            Box(d, (int)r.x + i * cs, (int)r.y + j * cs, std::min(cs, (int)r.width - i * cs), std::min(cs, (int)r.height - j * cs), Mix(CC_PANEL, c, 0.15f + tt * 0.6f));
+        }
+}
+// chrome letters: a black drop shadow, then sky blue to white over the horizon, brown to gold under it
+inline float Chrome(Image& d, const std::string& s, int x, int y, int k, bool measure = false) {
+    Image t = ImageTextEx(ui::font, s.c_str(), 10, 1, WHITE);
+    float w = (float)t.width * k;
+    if (!measure) {
+        ImageResizeNN(&t, t.width * k, t.height * k);
+        const Color* p = (const Color*)t.data;
+        for (int pass = 0; pass < 2; pass++)
+            for (int j = 0; j < t.height; j++) {
+                float v = (float)j / t.height;
+                Color c = v < 0.5f ? Mix({ 40, 90, 200, 255 }, CC_WHI, v * 2) : Mix({ 120, 60, 20, 255 }, { 255, 214, 90, 255 }, (v - 0.5f) * 2);
+                for (int i = 0; i < t.width; i++) if (p[j * t.width + i].a > 128) {
+                    if (pass == 0) Box(d, x + i + k, y + j + k, 1, 1, CC_WBK); else Box(d, x + i, y + j, 1, 1, c);
+                }
+            }
+    }
     UnloadImage(t);
+    return w;
+}
+// a sine scroller, stood still: each letter up or down the wave, the colours cycling along it
+inline void Scroller(Image& d, const std::string& s, int x, int y, int k, int amp, int w) {
+    static const Color RB[6] = { { 255, 90, 90, 255 }, { 255, 190, 60, 255 }, { 240, 240, 90, 255 }, { 110, 240, 110, 255 }, { 90, 200, 255, 255 }, { 200, 130, 255, 255 } };
+    size_t end = 0; float u = 0;                              // up to the last whole word that fits
+    for (size_t i = 0; i < s.size(); i++) {
+        u += Pix(d, std::string(1, s[i]), 0, 0, k, WHITE, true);
+        if (u > w) break;
+        if (i + 1 == s.size() || s[i + 1] == ' ') end = i + 1;
+    }
+    int cx = x;
+    for (size_t i = 0; i < end; i++) {
+        std::string ch(1, s[i]);
+        int yy = y + Sin((int)i * 14) * amp / 127;
+        cx += (int)Pix(d, ch, (float)cx, (float)yy, k, RB[(i / 2) % 6]);
+    }
 }
 // the code's modules: the frame and the corner block solid, the rest round dots
 inline bool Solid(int x, int y, int W, int H) { return x < 2 || y < 2 || x >= W - 2 || y >= H - 2 || (x >= 4 && x <= 6 && y >= 4 && y <= 6); }
@@ -143,56 +236,60 @@ inline std::vector<uint8_t> Modules(const CardMake& c, int part) {
 }  // namespace card
 
 static const Color INK = { 18, 16, 20, 255 };
-// a card's front (600 dpi); without its code for the PDF, which draws the code itself
+inline Color CardColor(int kind) {
+    static const Color C[MOD_KINDS] = { {}, { 123, 255, 82, 255 }, { 230, 170, 8, 255 }, { 255, 120, 200, 255 }, { 90, 206, 255, 255 }, { 213, 222, 82, 255 } };
+    return kind > 0 && kind < MOD_KINDS ? C[kind] : card::CC_YEL;
+}
+// a card's front (600 dpi), the firmware's screen grown to a card: the desktop's blue, windows, a cracktro header;
+// without its code for the PDF, which draws the code itself
 inline Image CardFront(const CardMake& c, int part, bool withCode = true) {
     using namespace card;
     Init();
     bool smp = c.kind == MOD_SAMPLE;
-    Image d = GenImageColor(CARD_W, CARD_H, BLANK);
-    for (int y = 0; y < CARD_H; y++) {                       // the body: the backs' teal, or a black floppy
-        float t = (float)y / CARD_H;
-        Color col = smp ? Color{ (unsigned char)(44 - 24 * t), (unsigned char)(98 - 44 * t), (unsigned char)(112 - 50 * t), 255 }
-                        : Color{ (unsigned char)(30 - 10 * t), (unsigned char)(30 - 10 * t), (unsigned char)(36 - 12 * t), 255 };
-        ImageDrawLine(&d, 0, y, CARD_W - 1, y, col);
-    }
-    // the key, as on the back ("SAMPLE MOD"), and which card of how many
-    Round(d, { 60, 56, 1010, 130 }, 18, { 60, 60, 64, 255 });
-    Round(d, { 64, 60, 1002, 122 }, 16, { 184, 186, 188, 255 });
-    std::string key = smp ? "SAMPLE MOD" : "SOFTWARE MOD";
-    float kw = Pix(d, key, 0, 0, 9, INK, true);
-    Pix(d, key, 64 + (1002 - kw) / 2, 76, 9, INK);
-    Round(d, { 1100, 56, 340, 130 }, 18, { 10, 10, 12, 255 });
-    std::string pt = std::to_string(part + 1) + "/" + std::to_string(c.count);
-    float pw = Pix(d, pt, 0, 0, 9, INK, true);
-    Pix(d, pt, 1100 + (340 - pw) / 2, 76, 9, { 255, 228, 40, 255 });
+    Color acc = CardColor(c.kind);
+    Image d = GenImageColor(CARD_W, CARD_H, CC_BG);
+    uint32_t seed = (uint32_t)c.set.size() * 2654435761u + (uint32_t)c.kind;
+    std::string pt = "CARD " + std::to_string(part + 1) + "/" + std::to_string(c.count);
+    Rectangle a = CardCodeArea(c.kind);
+    const int X = 30, WW = CARD_W - 60, TB = 22 * K;
     if (smp) {
-        // the screen with the wave, yellow on black, the name beside it
-        Round(d, { 60, 220, 700, 150 }, 14, { 10, 10, 12, 255 });
-        int n = (int)c.smp.d.size();
-        for (int x = 0; x < 660 && n; x++) {
-            int a = x * n / 660, b = std::max(a + 1, (x + 1) * n / 660), lo = 127, hi = -128;
-            for (int i = a; i < b && i < n; i++) { lo = std::min(lo, (int)c.smp.d[i]); hi = std::max(hi, (int)c.smp.d[i]); }
-            ImageDrawLine(&d, 80 + x, 295 - hi * 60 / 128, 80 + x, 295 - lo * 60 / 128 + 1, { 255, 228, 40, 255 });
+        // one window: the scope (the wave in the kind's colour, the name in chrome beside it), then the label
+        Window(d, X, X, WW, (int)(a.y + a.height) + 30 - X, "SAMPLE MOD", pt, acc);
+        Stars(d, { (float)X + K, (float)X + TB, (float)WW - 2 * K, (float)CARD_H - 2 * X - TB - K }, seed, 220);
+        int y0 = X + TB + 12, h = (int)a.y - 12 - y0;
+        Box(d, 50, y0, 720, h, CC_PANEL); Bevel(d, 50, y0, 720, h, CC_WBK, CC_LIT);
+        int n = (int)c.smp.d.size(), mid = y0 + h / 2;
+        for (int x = 0; x < 672 && n; x += K) {
+            int a0 = x * n / 672, b0 = std::max(a0 + 1, (x + K) * n / 672), lo = 127, hi = -128;
+            for (int i = a0; i < b0 && i < n; i++) { lo = std::min(lo, (int)c.smp.d[i]); hi = std::max(hi, (int)c.smp.d[i]); }
+            int t = mid - hi * (h / 2 - 16) / 128, b = mid - lo * (h / 2 - 16) / 128;
+            t -= (t - y0) % K; Box(d, 74 + x, t, K, std::max(K, b - t + 1), acc);
         }
-        Hand(d, c.name, 790, 214, 120, 640, { 255, 255, 255, 255 });
-        Pix(d, c.info1, 792, 340, 4, { 200, 230, 235, 255 });
+        int k = std::min(10, (int)(620 / std::max(1.0f, Chrome(d, c.name, 0, 0, 1, true))));
+        Chrome(d, c.name, 800, y0 + 4, k);
+        Pix(d, c.info1, 802, (float)(y0 + 4 + 11 * k + 14), 4, CC_TXT);
+        Pix(d, std::to_string(c.set.size()) + " BYTES  IMA ADPCM", 802, (float)(y0 + 4 + 11 * k + 62), 4, { 120, 140, 190, 255 });
     } else {
-        // the shutter: the picture's window, what it is, its name, MOD MAKER
-        Round(d, { 60, 220, 1380, 740 }, 22, { 150, 152, 156, 255 });
-        Round(d, { 90, 250, 640, 680 }, 14, { 10, 10, 12, 255 });
-        Rectangle w = { 110, 270, 600, 640 };
+        // the cracktro: a window with the picture over plasma, the name in chrome, copper bars, a sine scroller
+        int wy1 = (int)a.y - TB - 24, iy = X + TB;
+        Window(d, X, X, WW, wy1 - X, "SOFTWARE MOD", pt, acc);
+        Stars(d, { (float)X + K, (float)iy, (float)WW - 2 * K, (float)(wy1 - iy - K) }, seed, 90);
+        Rectangle w = { 66, (float)iy + 24, 480, 480 };
+        Box(d, (int)w.x - K, (int)w.y - K, (int)w.width + 2 * K, (int)w.height + 2 * K, CC_WBK);
+        Plasma(d, w, acc, (int)(seed & 255));
+        Bevel(d, (int)w.x - K, (int)w.y - K, (int)w.width + 2 * K, (int)w.height + 2 * K, CC_WBK, CC_LIT);
         if (c.kind == MOD_SOUND) {
             static cr_img_t im; cr_make(&im, cr_seed(c.snd.p.name, 12), 0, 400);
-            float k = 22, ox = w.x + (w.width - CR_W * k) / 2, oy = w.y + 20;
+            float k = 18, ox = w.x + (w.width - CR_W * k) / 2, oy = w.y + 18;
             for (int j = 0; j < CR_H; j++) for (int i = 0; i < CR_W; i++) if (im.px[j][i]) {
                 const uint8_t* cc = im.rgb[im.px[j][i]];
-                ImageDrawRectangle(&d, (int)(ox + i * k), (int)(oy + j * k), (int)k, (int)k, { cc[0], cc[1], cc[2], 255 });
+                Box(d, (int)(ox + i * k), (int)(oy + j * k), (int)k, (int)k, { cc[0], cc[1], cc[2], 255 });
             }
             tag_make(cr_seed(c.snd.p.name, 12), 96, 24);
-            float t = 6, tx = w.x + (w.width - tag_w * t) / 2, ty = w.y + w.height - tag_h * t - 10;
+            float t = 4, tx = w.x + (w.width - tag_w * t) / 2, ty = w.y + w.height - tag_h * t - 12;
             for (int j = 0; j < tag_h; j++) for (int i = 0; i < tag_w; i++) if (tag_px[j][i]) {
                 const uint8_t* cc = tag_rgb[tag_px[j][i]];
-                ImageDrawRectangle(&d, (int)(tx + i * t), (int)(ty + j * t), (int)t, (int)t, { cc[0], cc[1], cc[2], 255 });
+                Box(d, (int)(tx + i * t), (int)(ty + j * t), (int)t, (int)t, { cc[0], cc[1], cc[2], 255 });
             }
         } else if (c.kind == MOD_MASCOT && !c.spr.frames.empty()) {
             const Sprite& s = c.spr; float k = std::floor(std::min(w.width / s.w, w.height / s.h));
@@ -200,22 +297,40 @@ inline Image CardFront(const CardMake& c, int part, bool withCode = true) {
             for (int y = 0; y < s.h; y++) for (int x = 0; x < s.w; x++) {
                 int ix = s.frames[0][y * s.w + x]; if (!ix) continue;
                 uint32_t p = s.pal[ix];
-                ImageDrawRectangle(&d, (int)(ox + x * k), (int)(oy + y * k), (int)k + 1, (int)k + 1, { (unsigned char)(p >> 16), (unsigned char)(p >> 8), (unsigned char)p, 255 });
+                Box(d, (int)(ox + x * k), (int)(oy + y * k), (int)k + 1, (int)k + 1, { (unsigned char)(p >> 16), (unsigned char)(p >> 8), (unsigned char)p, 255 });
             }
         } else {
-            // RECIPES and SONG: the crew's heads, one big
-            Blit(d, heads[c.head & 3], w.x + 60, w.y + 40, 480, 480);
-            for (int i = 0; i < 4; i++) Blit(d, heads[i], w.x + 30 + i * 140, w.y + w.height - 130, 120, 120);
+            // RECIPES and SONG: one of the crew big, the four of them as the firmware's track tabs under it
+            Blit(d, heads[c.head & 3], w.x + 100, w.y + 14, 280, 280);
+            static const Color TAB[4] = { { 90, 200, 255, 255 }, { 255, 120, 200, 255 }, { 213, 222, 82, 255 }, { 90, 206, 98, 255 } };
+            for (int i = 0; i < 4; i++) {
+                int tx = (int)w.x + 8 + i * 118, ty = (int)(w.y + w.height) - 130;
+                Box(d, tx, ty, 110, 116, { 0, 40, 100, 255 }); Bevel(d, tx, ty, 110, 116, CC_LIT, CC_WBK);
+                Blit(d, heads[i], (float)tx + 8, (float)ty + 10, 66, 66);
+                Pix(d, std::to_string(i + 1), (float)tx + 78, (float)ty + 66, 4, TAB[i]);
+                if (i == (c.head & 3)) Bevel(d, tx - K, ty - K, 110 + 2 * K, 116 + 2 * K, CC_YEL, CC_YEL);
+            }
         }
-        Pix(d, MOD_KIND_NAME[c.kind], 770, 270, 8, INK);
-        Hand(d, c.name, 766, 360, 170, 640, INK);
-        Pix(d, c.info1, 772, 560, 4, INK);
-        Pix(d, c.info2, 772, 610, 4, INK);
-        { float lh = 290, lw = lh * modder.width / modder.height; Blit(d, modder, 770 + (640 - lw) / 2, 652, lw, lh); }
+        // what it is; the name, chrome; the info
+        int rx = 590, rw = X + WW - rx - 30;
+        Pix(d, MOD_KIND_NAME[c.kind], (float)rx, (float)iy + 24, 6, acc);
+        int k = std::min(11, (int)(rw / std::max(1.0f, Chrome(d, c.name, 0, 0, 1, true))));
+        Chrome(d, c.name, rx, iy + 100, k);
+        Pix(d, c.info1, (float)rx, (float)(iy + 120 + 11 * k), 4, CC_TXT);
+        Pix(d, c.info2, (float)rx, (float)(iy + 170 + 11 * k), 4, CC_TXT);
+        // copper bars behind MOD MAKER
+        int cy = iy + 330;
+        Copper(d, rx - 20, cy, rw + 44, 14 * K, CC_BG, { 200, 40, 160, 255 });
+        Copper(d, rx - 20, cy + 14 * K, rw + 44, 14 * K, CC_BG, { 40, 120, 255, 255 });
+        int lk = std::min(10, (int)((rw - 20) / std::max(1.0f, Chrome(d, "MOD MAKER", 0, 0, 1, true))));
+        float lw = Chrome(d, "MOD MAKER", 0, 0, lk, true);
+        Chrome(d, "MOD MAKER", rx + (int)(rw - lw) / 2, cy + 14 * K - 5 * lk, lk);
+        Scroller(d, "SKARMUSE PRESENTS ... WAREHOUSE PLANET ... MOD MAKER ... GREETINGS TO EVERY FM-1 MODDER ...",
+                 60, wy1 - 100, 5, 24, CARD_W - 120);
+        // the code's window: its bar over the label
+        Window(d, X, (int)a.y - TB - 12, WW, (int)a.height + TB + 12 + 30, "DATA", std::to_string(c.set.size()) + " BYTES", acc);
     }
-    // the label: white paper, the code on it
-    Rectangle a = CardCodeArea(c.kind);
-    Round(d, a, 20, { 246, 244, 238, 255 });
+    Box(d, (int)a.x, (int)a.y, (int)a.width, (int)a.height, { 246, 244, 238, 255 });
     if (withCode && c.ok()) {
         Rectangle r = CodeRect(c);
         std::vector<uint8_t> mods = Modules(c, part);

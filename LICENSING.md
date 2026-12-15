@@ -25,7 +25,7 @@ This covers:
 - `font/` (the Warehouser hand-lettering font)
 - `app/art/` (the characters as PNG and WSP, `rave_font.png`)
 - the art arrays in `app/gen/art_builtin.h` (written from the files above by `app/tools/make_art.py`)
-- the companion's card art, `companion/src/gen/card_art.h` (the card backs, MOD MAKER title, heads and font, written by
+- the companion's card art, `companion/src/gen/card_art.h` (the card backs and the characters' heads, written by
   `companion/tools/make_card_art.py`), which the companion app ships to print MOD MAKER cards
 - the title on the cover of the PDF manuals (`manual/art/` holds code-made creatures: MPL-2.0)
 
