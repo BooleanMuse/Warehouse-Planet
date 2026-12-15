@@ -3,7 +3,9 @@
   "displayname": "Warehouse Planet",
   "author": "Skarmuse",
   "kinds": ["synth"],
+  "play": "https://booleanmuse.github.io/Warehouse-Planet/emu/",
+  "cheat": "https://booleanmuse.github.io/Warehouse-Planet/manual/",
   "image": "manual/shots/m03-mix.png",
-  "color": "#E6AA5A",
+  "color": "#C9A2F4",
   "sounds": "own: the factory kit is synthesized by app/tools/make_kit.py, no recordings"
 }
