@@ -38,33 +38,22 @@ h1 { margin: 6px 0 0; }
 .bar { background: var(--ink); color: var(--paper); font-size: clamp(20px, 3.6vw, 34px); padding: 6px 12px 2px; margin: 30px 0 0; }
 footer { max-width: 900px; margin: 0 auto; padding: 18px 22px 40px; font-size: 12px; text-align: center; }
 
-/* worn: the flyer pasted on a dark wall, its paper folded, grimy and torn at the edges (edge.css, img/wear.png),
-   the toner missing in specks on the lettering */
-html { background: #2b2731; }
-body { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"), #2b2731;
-       padding: 26px 10px 0; }
-.sheet { position: relative; margin-top: 0; padding: 40px 34px 30px; transform: rotate(-.6deg);
-         background: var(--grain), repeating-linear-gradient(180deg, transparent 0 7px, rgba(23,17,31,.035) 7px 8px), var(--paper); }
-.sheet::after { content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply;
-                background: url("img/wear.png") 0 0 / 100% 100%; }
+/* worn: the whole screen is the flyer: folds, grime at the edges and stains over all of it (img/wear.png), the
+   toner missing in specks on the lettering and the ink drawings */
+body { position: relative; min-height: 100vh; }
+body::after { content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply;
+              background: url("img/wear.png") 0 0 / 100% 100%; }
 .hand { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.35' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -9 7.2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23m)'/%3E%3C/svg%3E");
         mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.35' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -9 7.2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23m)'/%3E%3C/svg%3E"); }
-footer { color: #cfc6e8; }
-footer a { color: #cfc6e8; }
 
 .go a { display: inline-flex; align-items: center; gap: 8px; }
 .go a img { width: 40px; height: 40px; }
 
-.crew { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 26px; margin: 30px 0; }
-.crew .big { width: 100%; margin: 0; font-size: clamp(34px, 7vw, 64px); }
-.crew figure { margin: 0; width: 160px; }
-.crew figure:nth-of-type(odd) { transform: rotate(-4deg); }
-.crew figure:nth-of-type(even) { transform: rotate(5deg) translateY(10px); }
-.crew img { width: 100%; display: block; }
-.crew figcaption { font-size: 28px; }
+.crew { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 10px 18px; margin: 30px 0; }
+.crew .big { width: 100%; margin: 0 0 8px; font-size: clamp(34px, 7vw, 64px); }
+.crew figure { margin: 0; width: clamp(140px, 20vw, 200px); }
+.crew img.body { width: 100%; display: block; }
+.crew figcaption { font-size: 28px; display: flex; align-items: center; justify-content: center; gap: 6px; -webkit-mask-image: none; mask-image: none; }
+.crew figcaption img { width: 40px; height: 40px; }
 .crew .text { width: 100%; text-align: center; margin-top: 10px; }
-
-.shots { position: relative; }
-.shots img.peek { border: 0; position: absolute; width: 130px; top: -78px; right: -12px; transform: rotate(14deg); z-index: 1; pointer-events: none; }
-.peek2 { display: block; width: 120px; margin: 10px 0 -36px 12px; position: relative; z-index: 1; transform: rotate(-10deg); }
-@media (max-width: 600px) { .shots img.peek { width: 90px; top: -50px; } .sheet { padding: 28px 16px 22px; } }
+@media (max-width: 600px) { .sheet { padding: 22px 14px 10px; } }

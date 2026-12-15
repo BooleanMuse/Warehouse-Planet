@@ -4,7 +4,8 @@
 
   app/site/img/title_ink.png   WareHousePlanet_Title_blank.png as black ink only (the paper shows through), with the
                                copier's dropouts: small holes where the toner did not take
-  app/site/img/crew/NAME.png   the four characters (Art Base/CharImg), 360 px
+  app/site/img/crew/NAME.png   the four characters' heads (Art Base/CharImg), 160 px, in colour
+  app/site/img/crew/NAME_big.png  their full bodies (Art Base/BigChars) as black ink, 700 px tall
   app/site/img/ui/NAME.png     the UI icons (Art Base/UI), 160 px
   app/site/img/wear.png        the wear laid over the flyer: folds, edge grime, stains, scuffs (multiply)
   app/site/edge.css            the torn edge of the sheet (a clip-path), made once so it never changes
@@ -39,6 +40,19 @@ def title_ink():
     out = Image.new("RGBA", im.size, INK + (0,))
     out.putalpha(alpha)
     out.save(os.path.join(OUT, "title_ink.png"), optimize=True)
+
+
+def big_ink(src, dst, h=700, seed=11):
+    """a full-body character (Art Base/BigChars, line art on transparency) as black ink with the copier's dropouts"""
+    im = Image.open(src).convert("RGBA")
+    im = im.resize((round(im.width * h / im.height), h), Image.LANCZOS)
+    dark = ImageChops.invert(im.convert("L"))
+    alpha = ImageChops.multiply(im.getchannel("A"), dark.point(lambda v: min(255, v * 2)))
+    holes = noise(im.width, im.height, 5, seed).point(lambda v: 0 if v > 228 else 255)
+    holes = holes.filter(ImageFilter.GaussianBlur(1)).point(lambda v: 255 if v > 128 else 60)
+    out = Image.new("RGBA", im.size, INK + (0,))
+    out.putalpha(ImageChops.multiply(alpha, holes))
+    out.save(dst, optimize=True)
 
 
 def resized(src, dst, size):
@@ -93,9 +107,9 @@ if __name__ == "__main__":
         os.makedirs(os.path.join(OUT, sub), exist_ok=True)
     title_ink()
     for i, name in enumerate(("bass", "bimbam", "dilly", "djzaz")):
-        resized(os.path.join(ART, "CharImg", f"WareHousePlanet_Char{i + 1}.png"), os.path.join(OUT, "crew", name + ".png"), 360)
+        resized(os.path.join(ART, "CharImg", f"WareHousePlanet_Char{i + 1}.png"), os.path.join(OUT, "crew", name + ".png"), 160)
+        big_ink(os.path.join(ART, "BigChars", f"Web_char{i + 1}.png"), os.path.join(OUT, "crew", name + "_big.png"), seed=11 + i)
     for name in ("Continue", "HandDrawn", "Music", "Return"):
         resized(os.path.join(ART, "UI", f"WareHousePlanet_{name}.png"), os.path.join(OUT, "ui", name.lower() + ".png"), 160)
     wear()
-    edge_css()
     print("site art: app/site/img (title_ink, crew/, ui/, wear), app/site/edge.css")

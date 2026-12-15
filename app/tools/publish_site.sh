@@ -20,7 +20,7 @@ mkdir -p "$OUT/img/shots" "$OUT/img/app"
 cp manual/shots/m*.png "$OUT/img/shots/"
 cp manual/app/t*.png "$OUT/img/app/"
 cp app/art/bass_x4.png "$OUT/img/icon.png"
-cp app/site/flyer.css app/site/edge.css "$OUT/"
+cp app/site/flyer.css "$OUT/"
 cp font/Warehouser-Regular.ttf "$OUT/fonts/warehouser.ttf"
 for p in "$OUT/manual/index.html" "$OUT/install/index.html" "$OUT/emu/index.html"; do
     "$PY" - "$p" app/site/rave.css app/site/emu.css <<'PYEOF'
