@@ -6,6 +6,7 @@
 #include <fstream>
 #include <map>
 #include <ctime>
+#include <memory>
 #include "core.h"
 #include "ui_defs.h"
 #include "creature.h"
@@ -42,8 +43,8 @@ static const char* const CH_HELP[7] = { "shapers: fold, crush, tanh", "filters a
 static const char* const DIV_TXT[4] = { "1/16", "1/8", "1/4", "BAR" };
 static const uint8_t DIV_VAL[4] = { 1, 2, 4, 16 };
 static const char* const CURVE_TXT[NBC] = { "LIN", "FOLD", "STEP", "SQ" };
-static const char* const PAGE_NAME[8] = { "FM-1", "TRACKS", "PATCH", "RECIPES", "BANKS", "SONGS", "SAMPLES", "MASCOTS" };
-enum { P_DEVICE, P_TRACKS, P_PATCH, P_RECIPES, P_BANKS, P_SONGS, P_SAMPLES, P_MASCOTS, NPAGE };
+static const char* const PAGE_NAME[9] = { "FM-1", "TRACKS", "PATCH", "RECIPES", "BANKS", "SONGS", "SAMPLES", "MASCOTS", "CARDS" };
+enum { P_DEVICE, P_TRACKS, P_PATCH, P_RECIPES, P_BANKS, P_SONGS, P_SAMPLES, P_MASCOTS, P_CARDS, NPAGE };
 
 struct Track {
     sound_t s{};

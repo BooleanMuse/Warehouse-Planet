@@ -36,12 +36,13 @@ for ABI in arm64-v8a x86_64; do
     CF="-O2 -fPIC -ffast-math -ffunction-sections -fdata-sections -I$ROOT/app -I$ROOT/app/dsp -I$ROOT/fm1-base/include -DPLAT_HOST=1 -D__builtin_ia32_rdtsc()=0ULL -Wno-everything"
     for u in engine nodes bus smp; do $CC -std=gnu11 $CF -c "$ROOT/app/dsp/$u.c" -o "$O/$u.o"; done
     $CC -std=gnu11 $CF -c "$ROOT/companion/src/core.c" -o "$O/core.o"
+    for u in wpcode modcard cards_img; do $CC -std=gnu11 -O2 -fPIC -ffunction-sections -fdata-sections -I$ROOT/companion/src -c "$ROOT/companion/src/$u.c" -o "$O/$u.o"; done
     echo "[app $ABI]"
     AF="$FLAGS -std=c++17 -I$ROOT/app -I$ROOT/app/dsp -I$ROOT/fm1-base/include -I$ROOT/companion/src -DPLAT_HOST=1 -Wno-unused-function"
     $CXX $AF -c "$ROOT/companion/src/main.cpp" -o "$O/main.o"
     $CXX $AF -c "$ROOT/companion/src/link_android.cpp" -o "$O/link.o"
     mkdir -p "$OUT/apk/lib/$ABI"
-    $CXX -shared -o "$OUT/apk/lib/$ABI/libwarehouser.so" "$O/main.o" "$O/link.o" "$O"/engine.o "$O"/nodes.o "$O"/bus.o "$O"/smp.o "$O"/core.o "$O/libraylib.a" \
+    $CXX -shared -o "$OUT/apk/lib/$ABI/libwarehouser.so" "$O/main.o" "$O/link.o" "$O"/engine.o "$O"/nodes.o "$O"/bus.o "$O"/smp.o "$O"/core.o "$O"/wpcode.o "$O"/modcard.o "$O"/cards_img.o "$O/libraylib.a" \
         -u ANativeActivity_onCreate -static-libstdc++ -Wl,--gc-sections -Wl,--no-undefined -Wl,-z,max-page-size=16384 \
         -landroid -llog -lEGL -lGLESv2 -lOpenSLES -lm
 done

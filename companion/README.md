@@ -31,6 +31,22 @@ coefficients are not read (it comes in as a low pass: pick its KIND). Everything
 left out and named in the status line. The rest of the chain is opened (no OSC B, shaper, filter, FX) and the bends are
 rolled anew.
 
+### MOD MAKER cards
+
+The CARDS page turns a sound, the dice's recipes, a mascot, a song or a sample into printable trading cards: the
+data rides in a dot code on the front (several cards when it does not fit one), the backs carry the MOD MAKER art.
+SAVE AS PNG writes each card at 600 dpi (63.5 x 88.9 mm) to `exports/cards/`; ADD TO THE PRINT SHEET and PDF lay out
+9 cards a page on Letter or A4, with the backs on the next page (print double-sided, flip on the long edge) and cut
+marks. To read a card, take a photo (CAMERA on Android) or open one; parts of a set come in any order. Then LOAD HERE
+or SEND TO FM-1. The same reader runs in a browser at <https://booleanmuse.github.io/Warehouse-Planet/cards/>, and
+can send to the FM-1 over Web MIDI (Chrome, Edge).
+
+- `src/wpcode.c`: the dot code (WPC1): frame, timing tracks, Reed-Solomon, the photo reader
+- `src/modcard.c`: a set (kind, name, LZSS or IMA ADPCM) split into parts and joined back
+- `src/cards.h`: the page, the card art, the PDF; `src/web_cards.c`: the web reader's wasm entry points
+- tests: `tools/wpc_test.c` (simulated photos: perspective, lens, blur, noise, stains), `tools/mod_test.c`,
+  and `WarehousePlanet --cards DIR` (makes every kind, saves PNGs and PDFs, reads the PNGs back)
+
 ## Build
 
 - Windows (MSYS2 mingw64 with raylib): `sh build_pc.sh` → `build_pc/WarehousePlanet.exe` (plus `glfw3.dll`).

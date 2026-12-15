@@ -287,11 +287,14 @@ inline void PageSamples() {
     }
     Text("Pick the slot on the left. The FM-1's dice then use it (RECIPES: SAMPLE, SLICE, GRAIN).", 458, 600, 10, C_MUTE);
 }
+void CardsPhoto(const Bytes& b);   // cards.h
 inline void TakePicked() {
     Bytes b; std::string name;
     while (PlatPicked(b, name)) {
         std::string low = name; for (auto& c : low) c = (char)tolower((unsigned char)c);
         if (low.size() > 3 && low.substr(low.size() - 3) == ".pd") { PdToTrack(A.cur, b, name); A.page = P_PATCH; continue; }
+        auto ends = [&](const char* e) { size_t n = strlen(e); return low.size() > n && low.compare(low.size() - n, n, e) == 0; };
+        if (A.page == P_CARDS && (ends(".jpg") || ends(".jpeg") || ends(".png") || ends(".bmp"))) { CardsPhoto(b); continue; }
         if (low.size() > 4 && low.substr(low.size() - 4) == ".png") {
             Image im = LoadImageFromMemory(".png", b.data(), (int)b.size());
             if (!im.data) { Say("not a PNG this can read", true); continue; }

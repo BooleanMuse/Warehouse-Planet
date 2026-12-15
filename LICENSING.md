@@ -25,9 +25,13 @@ This covers:
 - `font/` (the Warehouser hand-lettering font)
 - `app/art/` (the characters as PNG and WSP, `rave_font.png`)
 - the art arrays in `app/gen/art_builtin.h` (written from the files above by `app/tools/make_art.py`)
+- the companion's card art, `companion/src/gen/card_art.h` (the card backs, MOD MAKER title, heads and font, written by
+  `companion/tools/make_card_art.py`), which the companion app ships to print MOD MAKER cards
 - the title on the cover of the PDF manuals (`manual/art/` holds code-made creatures: MPL-2.0)
 
 A firmware made from this code with your own characters in their place is yours to share under MPL-2.0.
 
 The creatures and graffiti tags the firmware draws for each sound are made by code (`app/creature.h`) and are MPL-2.0
 like the rest of the code. The factory sounds are synthesized by `app/tools/make_kit.py`: no recordings.
+
+`companion/src/third_party/stb_image.h` is stb_image by Sean Barrett, public domain (or MIT), as its header says.

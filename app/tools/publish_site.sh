@@ -22,7 +22,14 @@ cp manual/app/t*.png "$OUT/img/app/"
 cp app/art/bass_x4.png "$OUT/img/icon.png"
 cp app/site/flyer.css "$OUT/"
 cp font/Warehouser-Regular.ttf "$OUT/fonts/warehouser.ttf"
-for p in "$OUT/manual/index.html" "$OUT/install/index.html" "$OUT/emu/index.html"; do
+# MOD MAKER: the card reader (companion/src's reader and sets, as wasm for a Web Worker)
+mkdir -p "$OUT/cards"
+cp app/site/cards/index.html app/site/cards/worker.js "$OUT/cards/"
+emcc -O2 companion/src/wpcode.c companion/src/modcard.c companion/src/web_cards.c -o "$OUT/cards/wpc.js" \
+    -sMODULARIZE -sEXPORT_NAME=WPC -sENVIRONMENT=worker -sALLOW_MEMORY_GROWTH \
+    -sEXPORTED_FUNCTIONS=_malloc,_free,_wc_frame,_wc_count,_wc_got,_wc_last,_wc_kind,_wc_name,_wc_file,_wc_file_n,_wc_reset \
+    -sEXPORTED_RUNTIME_METHODS=HEAPU8,UTF8ToString
+for p in "$OUT/manual/index.html" "$OUT/install/index.html" "$OUT/emu/index.html" "$OUT/cards/index.html"; do
     "$PY" - "$p" app/site/rave.css app/site/emu.css <<'PYEOF'
 import sys
 p, css, emu = sys.argv[1], open(sys.argv[2], encoding="utf-8").read(), open(sys.argv[3], encoding="utf-8").read()

@@ -2,6 +2,7 @@
 package com.viron.warehouser;
 
 import android.app.NativeActivity;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
@@ -15,6 +16,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.view.View;
 import android.widget.Toast;
@@ -31,7 +33,8 @@ public class WarehouserActivity extends NativeActivity {
     public static native void nativeMidiName(String name);           // "" = none
     public static native void nativePicked(byte[] data, String name);
 
-    private static final int PICK = 7;
+    private static final int PICK = 7, CAMERA = 8;
+    private Uri shot;                                                // the camera's photo, while it is taken
     private final Handler h = new Handler(Looper.getMainLooper());
     private MidiManager mm;
     private MidiDevice dev;
@@ -110,17 +113,47 @@ public class WarehouserActivity extends NativeActivity {
     }
     public boolean midiAlive() { synchronized (lock) { return outPort != null; } }
 
-    // ---- files: a WAV (0) or a PNG (1), its bytes back to the native side
+    // ---- files: a WAV (0), a PNG (1), a .pd (2), a photo taken now (3: the camera app) or one kept (4), its
+    // bytes back to the native side (MOD MAKER's cards: the photo is read, then thrown away)
     public void pick(final int kind) {
+        if (kind == 3) {
+            runOnUiThread(() -> {
+                try {
+                    ContentValues v = new ContentValues();
+                    v.put(MediaStore.Images.Media.DISPLAY_NAME, "warehouse-card.jpg");
+                    v.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+                    v.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Warehouse Planet");
+                    shot = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+                    Intent i = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                    i.putExtra(MediaStore.EXTRA_OUTPUT, shot);
+                    startActivityForResult(i, CAMERA);
+                } catch (Exception e) { toast("No camera app"); }
+            });
+            return;
+        }
         runOnUiThread(() -> {
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             i.addCategory(Intent.CATEGORY_OPENABLE);
-            i.setType(kind == 1 ? "image/png" : kind == 2 ? "*/*" : "audio/*");   // 2: a Pure Data patch (.pd has no type)
+            i.setType(kind == 4 ? "image/*" : kind == 1 ? "image/png" : kind == 2 ? "*/*" : "audio/*");   // 2: a Pure Data patch (.pd has no type)
             try { startActivityForResult(i, PICK); } catch (Exception e) { toast("No file picker"); }
         });
     }
     @Override protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == CAMERA) {
+            final Uri u = shot; shot = null;
+            if (u == null) return;
+            new Thread(() -> {
+                try (InputStream in = getContentResolver().openInputStream(u)) {
+                    ByteArrayOutputStream o = new ByteArrayOutputStream();
+                    byte[] b = new byte[1 << 16]; int n;
+                    while ((n = in.read(b)) > 0) o.write(b, 0, n);
+                    if (res == RESULT_OK && o.size() > 0) nativePicked(o.toByteArray(), "card.jpg");
+                } catch (Exception e) { if (res == RESULT_OK) toast("Could not read the photo"); }
+                try { getContentResolver().delete(u, null, null); } catch (Exception e) { }
+            }).start();
+            return;
+        }
         if (req != PICK || res != RESULT_OK || data == null || data.getData() == null) return;
         final Uri u = data.getData();
         new Thread(() -> {

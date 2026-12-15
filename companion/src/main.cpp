@@ -6,6 +6,7 @@
 //   WarehousePlanet.exe --test OUTDIR       a self test against the simulator, screenshots in OUTDIR
 #include "pd_import.h"
 #include "page_more.h"
+#include "cards.h"
 #include <cstdlib>
 
 #ifdef _WIN32
@@ -63,7 +64,7 @@ static void AudioCb(void* buf, unsigned int frames) { core_render((float*)buf, (
 
 // ------------------------------------------------------------------ test ---
 struct Test {
-    bool on = false, drag = false; std::string dir; int step = 0, wait = 0, fails = 0; std::string log;
+    bool on = false, drag = false, cards = false; std::string dir; int step = 0, wait = 0, fails = 0; std::string log;
     std::string Wsl(const std::string& p) { std::string r = fs::absolute(p).string(), w; if (r.size() >= 2 && r[1] == ':') { w = "/mnt/"; w += (char)tolower((unsigned char)r[0]); for (size_t i = 2; i < r.size(); i++) w += r[i] == '\\' ? '/' : r[i]; return w; } return r; }
     void Ok(bool c, const std::string& what) { std::string l = (c ? "  ok " : "FAIL ") + what; TraceLog(LOG_INFO, "TEST %s", l.c_str()); log += l + "\n"; if (!c) fails++; }
     bool Idle() { return !A.link || A.wk.Pending() == 0; }
@@ -198,6 +199,7 @@ int main(int argc, char** argv) {
         std::string a = argv[i];
         if (a == "--test" && i + 1 < argc) { T.on = true; T.dir = argv[++i]; }
         else if (a == "--sim" && i + 1 < argc) A.simCmd = argv[++i];
+        else if (a == "--cards" && i + 1 < argc) { T.on = true; T.dir = argv[++i]; T.cards = true; }
     }
     SetTraceLogLevel(T.on ? LOG_INFO : LOG_WARNING);
     SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT | (T.on ? FLAG_WINDOW_UNFOCUSED : 0));
@@ -214,6 +216,7 @@ int main(int argc, char** argv) {
     static const int ROLE0[NTRACK] = { R_BEAT, R_GLITCH, R_LEAD, R_DRONE };
     for (int t = 0; t < NTRACK; t++) { core_dice(&A.tr[t].s, ROLE0[t], Seed() + t); Apply(t, false); BuiltIn(t); }
     core_harmony(A.key, A.mode, A.tempo);
+    if (T.cards) { int r = CardsSelfTest(T.dir); fflush(stdout); CloseWindow(); return r; }
     InitAudioDevice();
     SetAudioStreamBufferSizeDefault(1024);
     AudioStream st = LoadAudioStream(44100, 32, 2);
@@ -269,7 +272,7 @@ int main(int argc, char** argv) {
         Copper({ 0, 58, CW, 6 }, ROLE_COL[(int)(GetTime() * 0.5) % 4]);
         DrawRectangle(8, 6, 144, 46, C_BG); Bevel({ 8, 6, 144, 46 }, true);
         Text("WAREHOUSE", 14, 9, 20, ROLE_COL[2]); Text("PLANET", 14, 30, 20, ROLE_COL[0]);
-        static const Color PC[NPAGE] = { ROLE_COL[0], C_TXT, C_TXT, ROLE_COL[4], ROLE_COL[3], ROLE_COL[3], ROLE_COL[1], ROLE_COL[2] };
+        static const Color PC[NPAGE] = { ROLE_COL[0], C_TXT, C_TXT, ROLE_COL[4], ROLE_COL[3], ROLE_COL[3], ROLE_COL[1], ROLE_COL[2], ROLE_COL[5] };
         int pg = Tabs({ 160, 8, 1000, 42 }, PAGE_NAME, NPAGE, A.page, PC, 20);
         if (pg != A.page) { A.page = pg; core_all_off(); }
         DrawCircle(1200, 29, 9, A.connected ? ROLE_COL[0] : C_RED);
@@ -282,6 +285,7 @@ int main(int argc, char** argv) {
         case P_BANKS: PageBanks(); break;
         case P_SONGS: PageSongs(); break;
         case P_SAMPLES: PageSamples(); break;
+        case P_CARDS: PageCards(); break;
         default: PageMascots(); break;
         }
         TitleBar({ 0, CH - 26, CW, 26 });

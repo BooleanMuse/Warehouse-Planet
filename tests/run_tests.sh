@@ -26,6 +26,15 @@ for f in app/tests/*.txt; do
         echo "ok   $t ($n checks)"
     fi
 done
+# MOD MAKER cards: the dot code through simulated photos, the sets through cards and back
+mkdir -p "$OUT/cards"
+if ${CC:-cc} -O2 -Icompanion/src companion/tools/wpc_test.c companion/src/wpcode.c -lm -o "$OUT/cards/wpc_test" &&
+   ${CC:-cc} -O2 -Icompanion/src -Iapp companion/tools/mod_test.c companion/src/wpcode.c companion/src/modcard.c -lm -o "$OUT/cards/mod_test" &&
+   "$OUT/cards/wpc_test" > "$OUT/cards/wpc.log" 2>&1 && "$OUT/cards/mod_test" > "$OUT/cards/mod.log" 2>&1; then
+    echo "ok   cards ($(tail -1 "$OUT/cards/wpc.log"))"
+else
+    echo "FAIL cards:"; tail -3 "$OUT/cards/wpc.log" "$OUT/cards/mod.log" 2>/dev/null; fails=$((fails + 1))
+fi
 if "${PYTHON:-python3}" app/tests/companion_test.py "$OUT/companion" > "$OUT/companion.log" 2>&1; then
     echo "ok   companion ($(grep -c '^  ok' "$OUT/companion.log") checks)"
 else
