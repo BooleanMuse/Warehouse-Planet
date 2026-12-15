@@ -8,18 +8,20 @@
 <meta property="og:image" content="img/title.png">
 <link rel="icon" href="img/icon.png">
 <link rel="stylesheet" href="flyer.css">
+<link rel="stylesheet" href="edge.css">
 </head>
 <body>
+<div class="wall">
 <div class="sheet">
   <p class="pre hand">Skarmuse presents</p>
-  <h1><img class="logo" src="img/title.png" alt="WAREHOUSE PLANET"></h1>
+  <h1><img class="logo" src="img/title_ink.png" alt="WAREHOUSE PLANET"></h1>
   <p class="head hand">a toy for inventing sounds</p>
   <p class="sub hand">firmware for the M-VAVE FM-1 - version {{VERSION}}</p>
 
   <nav class="go hand" aria-label="Get it">
-    <a href="install/">Install</a>
-    <a href="emu/">Try it</a>
-    <a href="manual/">Manual</a>
+    <a href="install/"><img src="img/ui/continue.png" alt="">Install</a>
+    <a href="emu/"><img src="img/ui/music.png" alt="">Try it</a>
+    <a href="manual/"><img src="img/ui/handdrawn.png" alt="">Manual</a>
     <a href="https://github.com/BooleanMuse/Warehouse-Planet">Source</a>
   </nav>
 
@@ -33,7 +35,17 @@
     Nature - Granular - Mutable - Dungeon - 80s - 90s - Instruments</p>
   </div>
 
+  <div class="crew">
+    <p class="hand big">the crew</p>
+    <figure><img src="img/crew/bass.png" alt="BASS, in a blue beanie"><figcaption class="hand">Bass</figcaption></figure>
+    <figure><img src="img/crew/bimbam.png" alt="BIMBAM, grinning in a cap"><figcaption class="hand">Bimbam</figcaption></figure>
+    <figure><img src="img/crew/dilly.png" alt="DILLY, with pointy ears"><figcaption class="hand">Dilly</figcaption></figure>
+    <figure><img src="img/crew/djzaz.png" alt="DJZAZ, in shades"><figcaption class="hand">DJ Zaz</figcaption></figure>
+    <p class="text">The four tracks' mascots: they dance on the FM-1's screen while their track plays, and fall asleep when you send it to bed.</p>
+  </div>
+
   <div class="shots">
+    <img class="peek" src="img/crew/dilly.png" alt="">
     <figure><img src="img/shots/m03-mix.png" alt="MIX: four tracks, each with its creature" loading="lazy"><figcaption class="hand">Mix</figcaption></figure>
     <figure><img src="img/shots/m01-circuit.png" alt="CIRCUIT: the sound as Pure Data boxes" loading="lazy"><figcaption class="hand">Circuit</figcaption></figure>
     <figure><img src="img/shots/m06-patch.png" alt="PATCH: one box chosen, its inlets" loading="lazy"><figcaption class="hand">Patch</figcaption></figure>
@@ -49,6 +61,7 @@
   and <a href="https://github.com/BooleanMuse/Warehouse-Planet/raw/main/manual/WarehousePlanet_Manual_es.pdf">Spanish</a>.
   Or download <a href="firmware/{{PKG}}">{{PKG}}</a> for the command-line installer.</p>
 
+  <img class="peek2" src="img/crew/djzaz.png" alt="">
   <p class="bar hand">your FM-1 - chrome or edge - free free free</p>
 </div>
 <footer>
@@ -57,5 +70,6 @@
   owners; WAREHOUSE PLANET is not affiliated with M-VAVE. You install it at your own risk; the installer can put
   M-VAVE's firmware back.</p>
 </footer>
+</div>
 </body>
 </html>
