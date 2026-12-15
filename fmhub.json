@@ -7,5 +7,6 @@
   "cheat": "https://booleanmuse.github.io/Warehouse-Planet/manual/",
   "image": "manual/shots/m03-mix.png",
   "color": "#C9A2F4",
-  "sounds": "own: the factory kit is synthesized by app/tools/make_kit.py, no recordings"
+  "sounds": "own: the factory kit is synthesized by app/tools/make_kit.py, no recordings",
+  "verify": "hub-e05f54eb"
 }
