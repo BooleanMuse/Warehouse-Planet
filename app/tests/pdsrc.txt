@@ -1,0 +1,75 @@
+# Pd's own sources (phase 1): TABLE (tabosc4~, tabread4~, samphold~), EARS (bonk~, sigmund~, ftom~, env~, threshold~,
+# spigot), MATH (pow~ and cos~, wrap~, dbtorms~, sig~, /~, exp~, log~, sqrt~), and phase 2's BLOW (blow~, a reed on a
+# bore): each forced on track 3, rolled and heard
+#   app/build/host/warehouse-planet_host app/tests/pdsrc.txt app/build/pdsrc
+wait 600
+tap SEQ
+turn K4 -127
+tap SEL
+tap SEL
+tap HOME
+tap EDIT
+expect forcesrc20 1
+turn PRESET 1
+wait 300
+expect made2 21
+turn PRESET 1
+wait 300
+expect made2 21
+turn PRESET 1
+wait 300
+expect made2 21
+wav table.wav
+tap PLAY
+wait 3000
+tap PLAY
+wavstop
+expect forcesrc21 1
+turn PRESET 1
+wait 300
+expect made2 22
+turn PRESET 1
+wait 300
+expect made2 22
+turn PRESET 1
+wait 300
+expect made2 22
+wav ears.wav
+tap PLAY
+wait 3000
+tap PLAY
+wavstop
+expect forcesrc22 1
+turn PRESET 1
+wait 300
+expect made2 23
+turn PRESET 1
+wait 300
+expect made2 23
+turn PRESET 1
+wait 300
+expect made2 23
+wav math.wav
+tap PLAY
+wait 3000
+tap PLAY
+wavstop
+expect forcesrc23 1
+turn PRESET 1
+wait 300
+expect made2 24
+turn PRESET 1
+wait 300
+expect made2 24
+turn PRESET 1
+wait 300
+expect made2 24
+wav blow.wav
+tap PLAY
+wait 3000
+tap PLAY
+wavstop
+expect forcesrc99 1
+turn PRESET 1
+wait 300
+shot pd-after.png

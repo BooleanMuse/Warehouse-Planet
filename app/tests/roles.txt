@@ -1,0 +1,91 @@
+# The newer groups RAVE, KEYS, VOX, BREAKS: track 3 turned to each on MIX (ALGO), rolled four times, each roll from
+# the group's own sources; heard playing
+#   app/build/host/warehouse-planet_host app/tests/roles.txt app/build/roles
+wait 600
+tap SEQ
+turn K4 -127
+expect songon 0
+tap SEL
+tap SEL
+tap HOME
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+expect role 5
+tap EDIT
+turn PRESET 1
+expect rolemade 1
+turn PRESET 1
+expect rolemade 1
+turn PRESET 1
+expect rolemade 1
+turn PRESET 1
+expect rolemade 1
+wait 100
+shot r5-rave.png
+wav rave.wav
+tap PLAY
+wait 4000
+tap PLAY
+wavstop
+wait 300
+tap HOME
+turn ALGO 1
+expect role 6
+tap EDIT
+turn PRESET 1
+expect rolemade 1
+turn PRESET 1
+expect rolemade 1
+turn PRESET 1
+expect rolemade 1
+turn PRESET 1
+expect rolemade 1
+wait 100
+shot r6-keys.png
+wav keys.wav
+tap PLAY
+wait 4000
+tap PLAY
+wavstop
+wait 300
+tap HOME
+turn ALGO 1
+expect role 7
+tap EDIT
+turn PRESET 1
+expect rolemade 1
+turn PRESET 1
+expect rolemade 1
+turn PRESET 1
+expect rolemade 1
+turn PRESET 1
+expect rolemade 1
+wait 100
+shot r7-vox.png
+wav vox.wav
+tap PLAY
+wait 4000
+tap PLAY
+wavstop
+wait 300
+tap HOME
+turn ALGO 1
+expect role 8
+tap EDIT
+turn PRESET 1
+expect rolemade 1
+turn PRESET 1
+expect rolemade 1
+turn PRESET 1
+expect rolemade 1
+turn PRESET 1
+expect rolemade 1
+wait 100
+shot r8-breaks.png
+wav breaks.wav
+tap PLAY
+wait 4000
+tap PLAY
+wavstop
+wait 300

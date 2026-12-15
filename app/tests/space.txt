@@ -1,0 +1,22 @@
+# SPACE bus + HARMONY: a drone into a long cloud, echo on the lead, a chord progression; freeze
+wait 600
+tap GLO
+turn SELECT 2
+turn K3 2
+expect page 2
+shot s0-harmony.png
+tap FX
+expect page 5
+wav space.wav
+tap PLAY
+wait 6000
+shot s1-sends.png
+turn SELECT 2
+turn K2 20
+wait 3000
+turn K4 1
+shot s2-frozen.png
+tap PLAY
+wait 4000
+wavstop
+turn K4 -1

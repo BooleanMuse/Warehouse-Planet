@@ -1,0 +1,39 @@
+# SONG: a form walks the four scenes; INTRO keeps the beat at half (nobody sleeps on their own); capture a scene; hold one; a new form
+#   app/build/host/warehouse-planet_host app/tests/song.txt app/build/song
+wait 600
+tap GLO
+turn SELECT 1
+turn K3 40
+turn K3 40
+turn K3 40
+tap SEQ
+expect page 6
+turn K1 -1
+shot g0-song.png
+wav song.wav
+tap PLAY
+wait 2000
+expect sect 0
+expect scene 0
+wait 3000
+expect gain0 50
+expect gain3 100
+shot g1-intro.png
+wait 12000
+shot g2-later.png
+turn SELECT 2
+tap SAVE
+expect captured 4
+tap EDIT
+wait 4000
+expect scene 2
+shot g3-held.png
+tap EDIT
+wait 6000
+wavstop
+tap SAVE
+expect captured 0
+turn PRESET 1
+shot g4-newform.png
+tap PLAY
+expect running 0

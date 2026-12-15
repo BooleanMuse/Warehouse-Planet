@@ -1,0 +1,47 @@
+# EVOLVE: four children, listen, pick, the next generation, keep
+#   app/build/host/warehouse-planet_host app/tests/evolve.txt app/build/evolve
+wait 600
+tap SEL
+tap SEL
+expect track 2
+expect hist 0
+tap ARP
+expect page 4
+expect focus 0
+expect spread 1
+key 10 down 100
+wait 300
+shot v1-children.png
+key 10 up
+turn SELECT 1
+expect focus 1
+expect differs 1
+turn SELECT 1
+turn SELECT 1
+expect focus 3
+key 10 down 100
+wait 300
+shot v2-wild.png
+key 10 up
+turn ALGO 1
+expect spread 2
+expect focus 0
+turn SELECT 1
+tap ARP
+expect gen 1
+expect hist 1
+expect focus 0
+expect page 4
+turn K2 2
+wait 30
+shot v3-gen2.png
+tap EDIT
+expect page 0
+expect hist 2
+expect muts 2
+turn PRESET -1
+expect hist 1
+tap ARP
+tap HOME
+expect page 1
+expect hist 2

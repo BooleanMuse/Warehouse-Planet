@@ -1,0 +1,54 @@
+# PATCH (ENV): a box put in an empty place by hand (osc~), its number turned, a cable into it; held, it outlives the
+# dice (PRESET on CIRCUIT) and the mutations (ALGO); ENV lets it go; a biquad~'s kind on PRESET
+#   app/build/host/warehouse-planet_host app/tests/patch8.txt app/build/patch8
+wait 600
+tap SEQ
+turn K4 -127
+expect songon 0
+tap ENV
+expect page 9
+wait 800
+shot p1-patch.png
+expect nheld 0
+expect pefree 1
+expect petype 0
+turn ALGO 1
+expect petype 1
+expect peheld 1
+expect nheld 1
+turn K1 20
+expect peheld 1
+turn K4 1
+expect pesrc 1
+key 12 down 100
+wait 300
+shot p2-osc.png
+key 12 up
+tap EDIT
+expect page 0
+turn PRESET 1
+turn PRESET 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+tap ENV
+expect petype 1
+expect peheld 1
+expect pesrc 1
+expect nheld 1
+shot p3-held.png
+tap ENV
+expect peheld 0
+expect nheld 0
+turn ALGO 16
+expect petype 17
+turn PRESET 1
+expect petype 17
+turn ALGO -46
+expect petype 59
+turn PRESET 1
+key 12 down 100
+wait 300
+shot p4-biquad.png
+key 12 up
+wait 200

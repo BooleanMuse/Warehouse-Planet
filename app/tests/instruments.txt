@@ -1,0 +1,150 @@
+# INSTRUMENTS (the 18th group) on track 3: MIX, ALGO on from LEAD; each instrument forced, rolled and heard playing
+#   app/build/host/warehouse-planet_host app/tests/instruments.txt app/build/instruments
+wait 600
+tap SEQ
+turn K4 -127
+expect songon 0
+tap SEL
+tap SEL
+tap HOME
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+expect role 17
+wait 300
+shot i1-mix.png
+tap EDIT
+expect forceinst0 1
+turn PRESET 1
+wait 300
+expect inst 1
+usbwav guitar.wav
+tap PLAY
+wait 4000
+tap PLAY
+usbwavstop
+expect forceinst1 1
+turn PRESET 1
+wait 300
+expect inst 2
+usbwav eguitar.wav
+tap PLAY
+wait 4000
+tap PLAY
+usbwavstop
+expect forceinst2 1
+turn PRESET 1
+wait 300
+expect inst 3
+usbwav bass.wav
+tap PLAY
+wait 4000
+tap PLAY
+usbwavstop
+expect forceinst3 1
+turn PRESET 1
+wait 300
+expect inst 4
+usbwav sax.wav
+tap PLAY
+wait 4000
+tap PLAY
+usbwavstop
+shot i2-sax.png
+expect forceinst4 1
+turn PRESET 1
+wait 300
+expect inst 5
+usbwav flute.wav
+tap PLAY
+wait 4000
+tap PLAY
+usbwavstop
+expect forceinst5 1
+turn PRESET 1
+wait 300
+expect inst 6
+usbwav clarinet.wav
+tap PLAY
+wait 4000
+tap PLAY
+usbwavstop
+expect forceinst6 1
+turn PRESET 1
+wait 300
+expect inst 7
+usbwav trumpet.wav
+tap PLAY
+wait 4000
+tap PLAY
+usbwavstop
+expect forceinst7 1
+turn PRESET 1
+wait 300
+expect inst 8
+usbwav violin.wav
+tap PLAY
+wait 4000
+tap PLAY
+usbwavstop
+expect forceinst8 1
+turn PRESET 1
+wait 300
+expect inst 9
+usbwav cello.wav
+tap PLAY
+wait 4000
+tap PLAY
+usbwavstop
+expect forceinst9 1
+turn PRESET 1
+wait 300
+expect inst 10
+usbwav piano.wav
+tap PLAY
+wait 4000
+tap PLAY
+usbwavstop
+expect forceinst10 1
+turn PRESET 1
+wait 300
+expect inst 11
+usbwav marimba.wav
+tap PLAY
+wait 4000
+tap PLAY
+usbwavstop
+expect forceinst11 1
+turn PRESET 1
+wait 300
+expect inst 12
+usbwav harp.wav
+tap PLAY
+wait 4000
+tap PLAY
+usbwavstop
+expect forceinst12 1
+turn PRESET 1
+wait 300
+expect inst 13
+usbwav organ.wav
+tap PLAY
+wait 4000
+tap PLAY
+usbwavstop
+expect forceinst99 1
+turn PRESET 1
+wait 300
+expect role 17

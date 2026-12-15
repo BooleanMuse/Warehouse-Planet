@@ -1,0 +1,28 @@
+# RESAMPLE: REC bounces the track's sound into a user slot; the dice then picks it; it survives a reboot
+#   app/build/host/warehouse-planet_host app/tests/resample.txt app/build/rs
+wait 500
+expect usmp 0
+tap REC
+expect usmp 1
+tap SEL
+tap SEL
+tap SEL
+tap REC
+expect usmp 2
+shot r0-said.png
+tap SEL
+turn PRESET 1
+expect show 0
+turn PRESET 1
+expect show 0
+turn PRESET 1
+expect show 0
+turn PRESET 1
+expect show 0
+turn PRESET 1
+expect show 0
+turn PRESET 1
+expect show 0
+reboot
+wait 500
+expect usmp 2

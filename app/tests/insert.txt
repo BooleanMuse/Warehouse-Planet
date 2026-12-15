@@ -1,0 +1,27 @@
+# INSERT: the track's own FX from the SPACE page; ALGO picks the kind (6 = CODEC), the knobs bend it
+#   app/build/host/warehouse-planet_host app/tests/insert.txt app/build/insert
+wait 600
+tap SEL
+tap FX
+expect page 5
+turn ALGO -9
+expect sprow 3
+expect fxtype 0
+turn ALGO 6
+expect fxtype 6
+turn K1 -40
+turn K2 30
+turn K4 40
+shot i0-codec.png
+wav codec.wav
+tap PLAY
+wait 6000
+turn ALGO 1
+expect fxtype 7
+wait 3000
+turn ALGO 1
+expect fxtype 8
+wait 3000
+tap PLAY
+wait 1000
+wavstop

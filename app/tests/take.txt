@@ -1,0 +1,16 @@
+# TAKE: REC on SONG plays the song once from the top while the computer records the USB input (10 channels)
+#   app/build/host/warehouse-planet_host app/tests/take.txt app/build/take
+wait 600
+tap GLO
+turn SELECT 1
+turn K3 127
+tap SEQ
+turn K1 -5
+usbwav take.wav
+tap REC
+expect take 1
+wait 3000
+shot t0-take.png
+wait 70000
+expect take 0
+usbwavstop

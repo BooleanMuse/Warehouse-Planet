@@ -1,0 +1,45 @@
+# STYLE: the dice leaning one way: JUNGLE (a break cut up, a reese), RAVE (hoovers, voices), HAPPY (pianos)
+#   app/build/host/warehouse-planet_host app/tests/style.txt app/build/style
+wait 600
+tap SEQ
+turn K4 -127
+tap GLO
+turn SELECT 4
+expect style 0
+turn K1 4
+expect style 4
+expect tempo 112
+turn K3 1
+expect made0 20
+shot s0-jungle.png
+tap PLAY
+wav jungle.wav
+wait 6000
+wavstop
+tap PLAY
+turn K1 -2
+expect style 2
+turn K3 1
+tap PLAY
+wav rave.wav
+wait 6000
+wavstop
+tap PLAY
+turn K1 1
+expect style 3
+expect tempo 108
+turn K3 1
+expect made2 18
+tap PLAY
+wav happy.wav
+wait 6000
+wavstop
+tap PLAY
+turn K1 2
+expect style 5
+turn K3 1
+tap PLAY
+wav organic.wav
+wait 5000
+wavstop
+tap PLAY

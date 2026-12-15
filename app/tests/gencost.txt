@@ -1,0 +1,3 @@
+# what the dice make, per group: nodes, the ones heard, the graph's cost on the host (cyc/sample, left out of the fingerprint)
+wait 500
+expect gencost40 0

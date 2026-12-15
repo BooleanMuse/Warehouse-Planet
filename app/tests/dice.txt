@@ -1,0 +1,457 @@
+# many dice per role, one WAV each: app/build/host/warehouse-planet_host app/tests/dice.txt app/build/dice
+wait 600
+turn PRESET 1
+wait 30
+wav t0d0.wav
+key 3 down 110
+wait 300
+key 3 up
+key 10 down 70
+wait 300
+key 10 up
+key 15 down 120
+wait 500
+key 15 up
+wait 900
+wavstop
+shot t0.png
+turn PRESET 1
+wait 30
+wav t0d1.wav
+key 3 down 110
+wait 300
+key 3 up
+key 10 down 70
+wait 300
+key 10 up
+key 15 down 120
+wait 500
+key 15 up
+wait 900
+wavstop
+turn PRESET 1
+wait 30
+wav t0d2.wav
+key 3 down 110
+wait 300
+key 3 up
+key 10 down 70
+wait 300
+key 10 up
+key 15 down 120
+wait 500
+key 15 up
+wait 900
+wavstop
+turn PRESET 1
+wait 30
+wav t0d3.wav
+key 3 down 110
+wait 300
+key 3 up
+key 10 down 70
+wait 300
+key 10 up
+key 15 down 120
+wait 500
+key 15 up
+wait 900
+wavstop
+turn PRESET 1
+wait 30
+wav t0d4.wav
+key 3 down 110
+wait 300
+key 3 up
+key 10 down 70
+wait 300
+key 10 up
+key 15 down 120
+wait 500
+key 15 up
+wait 900
+wavstop
+turn PRESET 1
+wait 30
+wav t0d5.wav
+key 3 down 110
+wait 300
+key 3 up
+key 10 down 70
+wait 300
+key 10 up
+key 15 down 120
+wait 500
+key 15 up
+wait 900
+wavstop
+turn PRESET 1
+wait 30
+wav t0d6.wav
+key 3 down 110
+wait 300
+key 3 up
+key 10 down 70
+wait 300
+key 10 up
+key 15 down 120
+wait 500
+key 15 up
+wait 900
+wavstop
+turn PRESET 1
+wait 30
+wav t0d7.wav
+key 3 down 110
+wait 300
+key 3 up
+key 10 down 70
+wait 300
+key 10 up
+key 15 down 120
+wait 500
+key 15 up
+wait 900
+wavstop
+tap SEL
+turn PRESET 1
+wait 30
+wav t1d0.wav
+key 3 down 110
+wait 300
+key 3 up
+key 10 down 70
+wait 300
+key 10 up
+key 15 down 120
+wait 500
+key 15 up
+wait 900
+wavstop
+shot t1.png
+turn PRESET 1
+wait 30
+wav t1d1.wav
+key 3 down 110
+wait 300
+key 3 up
+key 10 down 70
+wait 300
+key 10 up
+key 15 down 120
+wait 500
+key 15 up
+wait 900
+wavstop
+turn PRESET 1
+wait 30
+wav t1d2.wav
+key 3 down 110
+wait 300
+key 3 up
+key 10 down 70
+wait 300
+key 10 up
+key 15 down 120
+wait 500
+key 15 up
+wait 900
+wavstop
+turn PRESET 1
+wait 30
+wav t1d3.wav
+key 3 down 110
+wait 300
+key 3 up
+key 10 down 70
+wait 300
+key 10 up
+key 15 down 120
+wait 500
+key 15 up
+wait 900
+wavstop
+turn PRESET 1
+wait 30
+wav t1d4.wav
+key 3 down 110
+wait 300
+key 3 up
+key 10 down 70
+wait 300
+key 10 up
+key 15 down 120
+wait 500
+key 15 up
+wait 900
+wavstop
+turn PRESET 1
+wait 30
+wav t1d5.wav
+key 3 down 110
+wait 300
+key 3 up
+key 10 down 70
+wait 300
+key 10 up
+key 15 down 120
+wait 500
+key 15 up
+wait 900
+wavstop
+turn PRESET 1
+wait 30
+wav t1d6.wav
+key 3 down 110
+wait 300
+key 3 up
+key 10 down 70
+wait 300
+key 10 up
+key 15 down 120
+wait 500
+key 15 up
+wait 900
+wavstop
+turn PRESET 1
+wait 30
+wav t1d7.wav
+key 3 down 110
+wait 300
+key 3 up
+key 10 down 70
+wait 300
+key 10 up
+key 15 down 120
+wait 500
+key 15 up
+wait 900
+wavstop
+tap SEL
+turn PRESET 1
+wait 30
+wav t2d0.wav
+key 3 down 110
+wait 300
+key 3 up
+key 10 down 70
+wait 300
+key 10 up
+key 15 down 120
+wait 500
+key 15 up
+wait 900
+wavstop
+shot t2.png
+turn PRESET 1
+wait 30
+wav t2d1.wav
+key 3 down 110
+wait 300
+key 3 up
+key 10 down 70
+wait 300
+key 10 up
+key 15 down 120
+wait 500
+key 15 up
+wait 900
+wavstop
+turn PRESET 1
+wait 30
+wav t2d2.wav
+key 3 down 110
+wait 300
+key 3 up
+key 10 down 70
+wait 300
+key 10 up
+key 15 down 120
+wait 500
+key 15 up
+wait 900
+wavstop
+turn PRESET 1
+wait 30
+wav t2d3.wav
+key 3 down 110
+wait 300
+key 3 up
+key 10 down 70
+wait 300
+key 10 up
+key 15 down 120
+wait 500
+key 15 up
+wait 900
+wavstop
+turn PRESET 1
+wait 30
+wav t2d4.wav
+key 3 down 110
+wait 300
+key 3 up
+key 10 down 70
+wait 300
+key 10 up
+key 15 down 120
+wait 500
+key 15 up
+wait 900
+wavstop
+turn PRESET 1
+wait 30
+wav t2d5.wav
+key 3 down 110
+wait 300
+key 3 up
+key 10 down 70
+wait 300
+key 10 up
+key 15 down 120
+wait 500
+key 15 up
+wait 900
+wavstop
+turn PRESET 1
+wait 30
+wav t2d6.wav
+key 3 down 110
+wait 300
+key 3 up
+key 10 down 70
+wait 300
+key 10 up
+key 15 down 120
+wait 500
+key 15 up
+wait 900
+wavstop
+turn PRESET 1
+wait 30
+wav t2d7.wav
+key 3 down 110
+wait 300
+key 3 up
+key 10 down 70
+wait 300
+key 10 up
+key 15 down 120
+wait 500
+key 15 up
+wait 900
+wavstop
+tap SEL
+turn PRESET 1
+wait 30
+wav t3d0.wav
+key 3 down 110
+wait 300
+key 3 up
+key 10 down 70
+wait 300
+key 10 up
+key 15 down 120
+wait 500
+key 15 up
+wait 900
+wavstop
+shot t3.png
+turn PRESET 1
+wait 30
+wav t3d1.wav
+key 3 down 110
+wait 300
+key 3 up
+key 10 down 70
+wait 300
+key 10 up
+key 15 down 120
+wait 500
+key 15 up
+wait 900
+wavstop
+turn PRESET 1
+wait 30
+wav t3d2.wav
+key 3 down 110
+wait 300
+key 3 up
+key 10 down 70
+wait 300
+key 10 up
+key 15 down 120
+wait 500
+key 15 up
+wait 900
+wavstop
+turn PRESET 1
+wait 30
+wav t3d3.wav
+key 3 down 110
+wait 300
+key 3 up
+key 10 down 70
+wait 300
+key 10 up
+key 15 down 120
+wait 500
+key 15 up
+wait 900
+wavstop
+turn PRESET 1
+wait 30
+wav t3d4.wav
+key 3 down 110
+wait 300
+key 3 up
+key 10 down 70
+wait 300
+key 10 up
+key 15 down 120
+wait 500
+key 15 up
+wait 900
+wavstop
+turn PRESET 1
+wait 30
+wav t3d5.wav
+key 3 down 110
+wait 300
+key 3 up
+key 10 down 70
+wait 300
+key 10 up
+key 15 down 120
+wait 500
+key 15 up
+wait 900
+wavstop
+turn PRESET 1
+wait 30
+wav t3d6.wav
+key 3 down 110
+wait 300
+key 3 up
+key 10 down 70
+wait 300
+key 10 up
+key 15 down 120
+wait 500
+key 15 up
+wait 900
+wavstop
+turn PRESET 1
+wait 30
+wav t3d7.wav
+key 3 down 110
+wait 300
+key 3 up
+key 10 down 70
+wait 300
+key 10 up
+key 15 down 120
+wait 500
+key 15 up
+wait 900
+wavstop

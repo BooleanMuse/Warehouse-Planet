@@ -1,0 +1,23 @@
+# builds and generated output (rebuilt by fm1-base tools/build.py, companion scripts)
+app/build/
+app/web/words/
+companion/build_pc/
+companion/android/build_apk/
+companion/test_out/
+companion/test_out.log
+*.apk
+*.idsig
+*.o
+# toolchains and environments (each machine its own)
+fm1-base/.toolchain/
+fm1-base/.venv/
+__pycache__/
+*.pyc
+# secrets: never in history
+*.keystore
+*.jks
+# Syncthing
+.stfolder/
+.stversions/
+.stignore
+*.sync-conflict-*

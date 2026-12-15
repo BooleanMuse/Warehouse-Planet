@@ -1,0 +1,9 @@
+{
+  "what": "A sound-exploration synth with no presets: every sound is a Pd-style circuit the dice build and you mutate, evolve and edit box by box. 18 sound groups, from glitch, acid and rave to real instruments, plus generative songs, granular, samples, live recording and 10-channel USB stems.",
+  "displayname": "Warehouse Planet",
+  "author": "Skarmuse",
+  "kinds": ["synth"],
+  "image": "manual/shots/m03-mix.png",
+  "color": "#E6AA5A",
+  "sounds": "own: the factory kit is synthesized by app/tools/make_kit.py, no recordings"
+}

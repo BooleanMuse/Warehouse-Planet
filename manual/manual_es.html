@@ -1,0 +1,233 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
+<title>Warehouse Planet — Manual</title><style>
+@page { size: A4; margin: 14mm 14mm 16mm 14mm; }
+* { box-sizing: border-box; }
+body { font-family: Verdana, Geneva, sans-serif; font-size: 9.6pt; line-height: 1.42; color: #14121c; margin: 0; }
+h1, h2 { font-family: "Arial Black", "Arial Bold", Arial, sans-serif; letter-spacing: .5px; }
+.cover { height: 265mm; background: #ffe600; position: relative; padding: 16mm 12mm; page-break-after: always;
+         border: 3mm solid #14121c; }
+.cover .logo { width: 100%; }
+.cover h1 { font-size: 30pt; margin: 4mm 0 0; color: #14121c; }
+.cover .sub { font-size: 13pt; font-weight: bold; color: #e8268c; margin: 2mm 0 6mm; }
+.cover .crowd { width: 100%; image-rendering: pixelated; margin-top: 4mm; }
+.cover .foot { position: absolute; bottom: 10mm; left: 12mm; right: 12mm; font-size: 9pt; }
+section { page-break-inside: auto; margin-bottom: 6mm; }
+section.brk { page-break-before: always; }
+h2 { font-size: 15pt; background: #1a3cc8; color: #ffe600; padding: 2.2mm 4mm; margin: 0 0 3mm;
+     border-left: 4mm solid #e8268c; box-shadow: 1.2mm 1.2mm 0 #14121c; }
+p { margin: 0 0 2.4mm; }
+ul, ol { margin: 0 0 2.6mm 5mm; padding-left: 3mm; }
+li { margin-bottom: 1mm; }
+code { font-family: Consolas, "Courier New", monospace; font-size: 8.8pt; background: #efece2; padding: 0 1mm; }
+.k { display: inline-block; font-family: "Arial Black", Arial, sans-serif; font-size: 7.6pt; background: #14121c;
+     color: #fff; padding: .2mm 1.6mm; border-radius: 1mm; box-shadow: .5mm .5mm 0 #e8268c; white-space: nowrap; }
+table { border-collapse: collapse; width: 100%; margin: 1mm 0 3mm; font-size: 8.8pt; page-break-inside: avoid; }
+th { background: #14121c; color: #ffe600; text-align: left; padding: 1.4mm 2mm; }
+td { border-bottom: .3mm solid #c9c4b4; padding: 1.2mm 2mm; vertical-align: top; }
+tr:nth-child(odd) td { background: #f7f4ea; }
+figure { margin: 0 0 3mm; page-break-inside: avoid; }
+figure.shot img { width: 72mm; image-rendering: pixelated; border: 1mm solid #14121c; box-shadow: 1.5mm 1.5mm 0 #1a3cc8; }
+figure.small img { width: 46mm; }
+.two > figure.small { flex: 0 0 48mm; }
+figure.wide img { width: 100%; border: .8mm solid #14121c; }
+figcaption { font-size: 8pt; color: #4a4658; margin-top: 1.6mm; max-width: 100%; }
+.two { display: flex; gap: 6mm; align-items: flex-start; margin-bottom: 2mm; }
+.two > div { flex: 1; }
+.two > figure.shot { flex: 0 0 74mm; }
+.note { background: #ffe600; border-left: 2mm solid #e8268c; padding: 2mm 3mm; font-size: 9pt; }
+.art { text-align: center; margin: 2mm 0; }
+.art img { width: 100%; image-rendering: pixelated; }
+.toc { columns: 2; font-size: 8.8pt; margin-bottom: 4mm; }
+.toc div { padding: .6mm 0; border-bottom: .3mm dotted #b8b2a0; }
+</style></head>
+<body><div class="cover">
+<img class="logo" src="../Art Base/WareHousePlanet_Title.png">
+<h1>Manual de uso</h1>
+<div class="sub">Firmware para M-VAVE FM-1 · un juguete para inventar sonidos</div>
+<img class="crowd" src="art/cover.png">
+<div class="foot">Cada criatura de esta página es un sonido. Ninguno existía antes de que lo pidieras.</div>
+</div><section><h2>Contenido</h2><div class="toc"><div>1. Qué es Warehouse Planet</div><div>2. Instalación</div><div>3. El panel</div><div>4. La pantalla</div><div>5. Criaturas y tags</div><div>6. Las pistas y sus grupos</div><div>7. CIRCUITO: explorar un sonido</div><div>8. EXPERIMENTAL: una variante por tecla</div><div>9. MIX</div><div>10. EVOLVE: criar sonidos</div><div>11. PATCH: editar el circuito a mano</div><div>12. Los objetos</div><div>13. SPACE: eco, nube y efecto de pista</div><div>14. LFO: movimiento, granos y resample</div><div>15. GLOBAL</div><div>16. BANCO, PLAY y REC</div><div>17. SONG: canciones generativas</div><div>18. DJ</div><div>19. VIDEO: pulsos para un sintetizador de video</div><div>20. La app compañera</div><div>21. La app: más páginas</div><div>22. Tarjeta rápida</div></div></section><section class=""><h2>1. Qué es Warehouse Planet</h2>
+<p>Warehouse Planet es un firmware para el <b>M-VAVE FM-1</b> que lo convierte en un juguete para <b>inventar sonidos</b>. No trae presets: cada vez que lo enciendes, cada una de sus cuatro pistas recibe un circuito nuevo, hecho por la máquina al estilo de Pure Data. Tú tiras los dados, mutas, cruzas, doblas y editas esos circuitos hasta encontrar sonidos que nadie ha escuchado.</p>
+<p>Cada sonido es una <b>criatura</b>: en vez de un nombre, la pantalla muestra un bichito de colores que baila y abre la boca con el sonido, y un <b>tag de graffiti</b> que es su firma. La misma criatura aparece en el FM-1 y en la app.</p>
+<p>Además puede tocar sola (patrones que viven), armar canciones generativas, mezclar dos canciones como un DJ, mandar pulsos a un sintetizador de video y hablar con una app compañera para Windows y Android.</p>
+</section>
+<section class=""><h2>2. Instalación</h2>
+<div class="two"><div><ol>
+<li><b>Respalda primero la flash completa</b> del FM-1 con M-Flasher. Así siempre puedes volver al firmware original.</li>
+<li>Instálalo desde el navegador (Chrome o Edge, con el FM-1 conectado por USB): <code>booleanmuse.github.io/warehouse-planet/install</code>, o encuéntralo en Firmware Hub. También puedes flashear el archivo <code>warehouse-planet-X.Y.fwsc</code> de la release con M-Flasher.</li>
+<li>Al encender verás la intro (el logo, estrellas y un texto que corre). Toca cualquier tecla o gira cualquier perilla para empezar.</li>
+</ol></div><figure class="shot small"><img src="shots/m00-intro.png"><figcaption>La intro al encender.</figcaption></figure></div>
+<p class="note">Los ajustes (tempo, estilo, mezcla…) se guardan solos a los 3 segundos. Los <b>sonidos no</b>: al apagar se pierden, salvo los que guardes en el BANCO (SAVE) o en una canción del banco de canciones.</p>
+</section>
+<section class="brk"><h2>3. El panel</h2>
+<p>Casi todo funciona igual en todas las páginas: los botones abren páginas, las perillas grandes (SELECT, ALGO, PRESET) eligen y cambian, y las cuatro perillas K1–K4 ajustan lo que se ve en pantalla.</p>
+<table><tr><th>Control</th><th>Qué hace</th></tr><tr><td><span class="k">EDIT</span></td><td>Página CIRCUITO: el sonido de la pista como un patch de Pd. En otras páginas: confirmar / cargar.</td></tr><tr><td><span class="k">HOME</span></td><td>Página MIX: las cuatro pistas, su grupo (rol), nivel, paneo, vida y variación.</td></tr><tr><td><span class="k">ENV</span></td><td>Página PATCH: editar el circuito caja por caja. Otra vez: bloquear / soltar la caja.</td></tr><tr><td><span class="k">ARP</span></td><td>Página EVOLVE: cuatro hijos del sonido. Otra vez: quedarse con el que suena y seguir criando.</td></tr><tr><td><span class="k">FX</span></td><td>Página SPACE: envíos a eco y nube, y el efecto propio de la pista.</td></tr><tr><td><span class="k">GLO</span></td><td>Página GLOBAL: PAULA, MASTER, HARMONY, SYNC, STYLE y VIDEO.</td></tr><tr><td><span class="k">SAVE</span></td><td>Página BANCO (32 sonidos). En el banco: guardar aquí.</td></tr><tr><td><span class="k">SEQ</span></td><td>Página SONG; otra vez: SONGS (banco de canciones); otra vez: DJ.</td></tr><tr><td><span class="k">PLAY</span></td><td>Las cuatro pistas tocan solas (sus patrones vivos). Otra vez: parar.</td></tr><tr><td><span class="k">REC</span></td><td>Detenido: RESAMPLE (el sonido se vuelve sample). Tocando: graba lo que tocas. En SONG: una toma. En DJ: el scratch. En LFO: siempre RESAMPLE.</td></tr><tr><td><span class="k">SEL</span></td><td>Pasa a la siguiente pista (1→2→3→4).</td></tr><tr><td><span class="k">OCT-</span> <span class="k">OCT+</span></td><td>Octava del teclado (−2 a +2).</td></tr><tr><td><span class="k">SELECT</span></td><td>Elige: la pista, la fila, la caja, el hijo, la ranura…</td></tr><tr><td><span class="k">PRESET</span></td><td>Derecha: dados (un sonido nuevo). Izquierda: el sonido anterior.</td></tr><tr><td><span class="k">ALGO</span></td><td>Derecha: mutar (más rápido, más cambio). Izquierda: deshacer.</td></tr><tr><td><span class="k">K1</span>–<span class="k">K4</span></td><td>Los cuatro ajustes de la página (en CIRCUITO: cuatro “dobleces” ocultos del circuito).</td></tr><tr><td>Teclas</td><td>Tocan la pista elegida. La presión dobla el sonido.</td></tr><tr><td><span class="k">HOME</span> + teclas blancas 1–4</td><td>Duerme / despierta la pista 1–4 (se calla y su mascota muestra una Z).</td></tr><tr><td><span class="k">MASTER</span></td><td>Volumen general.</td></tr><tr><td><span class="k">LFO</span></td><td>Página LFO: los dos LFOs del sonido, sus granos, RESAMPLE y MOVIMIENTO. Otra vez: el LFO elegido va al tempo o vuelve a ser libre.</td></tr></table>
+</section>
+<section class="brk"><h2>4. La pantalla</h2>
+<div class="two"><figure class="shot"><img src="shots/m19-play.png"><figcaption>Tocando: el circuito vivo, la criatura arriba, la mascota abajo.</figcaption></figure>
+<div><ul>
+<li><b>Barra de título</b>: el número de pista, la <b>criatura</b> y el <b>tag</b> del sonido, la página, la batería y un punto rojo si graba. Los avisos breves (DICE, SAVED…) aparecen aquí un momento.</li>
+<li><b>Centro</b>: la página.</li>
+<li><b>Las perillas son mascotas rave</b>: cada K1–K4 es una carita redonda de contorno grueso y un color plano, al estilo de los smileys y bichos de los flyers rave. Nacen del sonido, como su criatura: con cada sonido nuevo llegan cuatro nuevas, cada una con su estilo (rellena, aro de color o invertida), sus ojos (óvalos, puntos, tres ojos, guiño, estrellas, ojos grandes que miran, cejas enojadas), su boca (sonrisa, mueca que se abre, colmillos, una O) y lo que lleva (orejas de conejo, orejas redondas con estrella, orejas de diablo, aureola, antenas, orejas de mono, bigotes, una gota de ácido, mechones). Al girar la perilla cambia su humor: de dormida a sonrisa y a carcajada con la lengua afuera (en las perillas de centro, como PAN, frunce abajo del centro); el color pasa a un segundo color, las orejas y antenas se mecen y los ojos miran hacia donde apunta. Al girarla salta y entrecierra los ojos (&gt; &lt;); si no controla nada se pone gris y duerme. En CIRCUITO salen en chiquito junto a cada doblez.</li>
+<li><b>Escenario</b>: la mascota grande de la pista (cambia de color con el sonido), el osciloscopio con estrellas, la octava y los pasos del patrón.</li>
+<li><b>CPU / PK / X / V</b>: carga del procesador, su pico, cortes de audio y voces activas / permitidas. Si la carga sube mucho, el FM-1 baja voces solo y las devuelve cuando se calma.</li>
+<li><b>Abajo</b>: las cuatro mascotas (BASS, BIMBAM, DILLY, DJZAZ) como medidores de cada pista.</li>
+</ul></div></div>
+</section>
+<section class=""><h2>5. Criaturas y tags</h2>
+<p>Los sonidos no tienen nombre a la vista: cada uno es una criatura generada al azar (un tótem, una máscara o una bolita, en colores planos y brillantes) y un tag de graffiti que no se lee, pero que siempre es el mismo para ese sonido. Así reconoces tus sonidos por su cara.</p>
+<ul>
+<li>La criatura <b>baila</b> (rebota, mueve brazos y pies, parpadea) y <b>abre la boca</b> cuando su pista suena fuerte.</li>
+<li>Sale en la barra de título, en MIX, en el BANCO (el tag), en EVOLVE (cada hijo es otra criatura) y en la app.</li>
+<li>Al mutar o criar, el sonido cambia de nombre por dentro, así que también cambia de criatura.</li>
+</ul>
+<div class="art"><img src="art/row2.png"></div>
+</section>
+<section class="brk"><h2>6. Las pistas y sus grupos</h2>
+<p>Hay cuatro pistas. Cada una pertenece a un <b>grupo</b> (rol) que guía a los dados. En MIX (<span class="k">HOME</span>) gira <span class="k">ALGO</span> para cambiar el grupo de la pista elegida: al cambiarlo, tira los dados en ese grupo.</p>
+<table><tr><th>Grupo</th><th>Para qué</th></tr><tr><td>BEAT</td><td>Golpes: bombos, cajas, hats, percusión rara.</td></tr><tr><td>GLITCH</td><td>Ruidos, cortes, texturas que tartamudean.</td></tr><tr><td>LEAD</td><td>Melodías y voces que se tocan con las teclas.</td></tr><tr><td>DRONE</td><td>Fondos largos, acordes, ambientes.</td></tr><tr><td>ACID</td><td>Línea de bajo con filtro resonante, acentos y slides.</td></tr><tr><td>RAVE</td><td>Hoovers, reeses y stabs de los 90.</td></tr><tr><td>KEYS</td><td>Pianos y órganos: acordes felices, riffs.</td></tr><tr><td>VOX</td><td>Voces cortadas, palabras gritadas, formantes.</td></tr><tr><td>BREAKS</td><td>Breaks de batería cortados en 16 y reordenados.</td></tr><tr><td><b>EXPERIMENTAL</b></td><td>Circuitos Pd extraños en los que <b>cada tecla toca su propia variante</b> (página siguiente).</td></tr><tr><td><b>MELODY</b></td><td>Un sonido cantable (pluck, campana, piano, lead suave) <b>y una melodía que suena bien</b> en la tonalidad de HARMONY. Cada tirada elige una de cuatro: un <b>gancho</b> corto que se repite y cambia al final, una <b>frase</b> de dos compases que pregunta y responde y vuelve a la tónica, un <b>arpegio</b> del acorde que sigue los cambios de acorde, o una <b>cadena de Markov</b> que escucha una frase corta (qué nota sigue a cuál) y luego improvisa caminando esas probabilidades.</td></tr><tr><td><b>NATURE</b></td><td>Animales y naturaleza, cada uno con su propio circuito: <b>pájaro</b> (trinos), <b>grillo</b>, <b>rana</b>, <b>lluvia</b>, <b>río</b>, <b>burbujas</b>, <b>viento</b>, <b>trueno</b>, <b>ballena</b> y <b>aullido</b>. Viven a su manera: llamadas y silencios, cantos seguidos, fondos que duran compases, un trueno de vez en cuando.</td></tr><tr><td><b>GRANULAR</b></td><td>Una nube de granos <b>del sonido de una pista vecina</b> (la de antes o la de después). Al tirar, suena primero con granos del kit; un momento después (cuando dejas de girar) graba a la vecina en su propia ranura de usuario y arma la nube con eso. La barra de título dice de quién los tomó.</td></tr><tr><td><b>MUTABLE</b></td><td><b>Escucha a sus vecinas</b>: cuando suenan fuerte, abren o cierran su filtro y lo agachan o mueven su efecto (la fuente NEAR de la matriz). Y cada 8 compases tocando <b>se cruza con una de ellas</b>: toma parte de su circuito, su cadena o sus valores, y parte de su ritmo. <span class="k">ALGO</span> atrás deshace un cruce.</td></tr><tr><td><b>DUNGEON</b></td><td>Dungeon synth: coros oscuros, cuerdas, arpas, flautas de 8 bits y campanas, con quintas abiertas; o un pad de un acorde por compás, o una melodía lenta.</td></tr><tr><td><b>80S</b></td><td>Synthpop e italo (campanas FM, polysynths, bajo de octavas en semicorcheas, arpegios) y electro (bombos 808 que caen, robots, stabs sincopados).</td></tr><tr><td><b>90S</b></td><td>Eurodance y trance (saws, stabs de piano, bajo a contratiempo o rodando), jungle y trip-hop (breaks cortados, sub reese, notas lentas con espacio).</td></tr><tr><td><b>INSTRUMENTS</b></td><td>Instrumentos reales simulados, cada uno con su propio circuito: <b>guitarra</b>, <b>guitarra eléctrica</b>, <b>bajo</b>, <b>sax</b>, <b>flauta</b>, <b>clarinete</b>, <b>trompeta</b>, <b>violín</b>, <b>chelo</b>, <b>piano</b>, <b>marimba</b> (o vibráfono), <b>arpa</b> y <b>órgano</b>. El sonido lleva el nombre del instrumento y toca una melodía en la tonalidad de HARMONY, en su registro (el bajo abajo, la flauta arriba); los de soplo y arco sostienen las notas con vibrato.</td></tr></table>
+<p class="note">GRANULAR graba en la memoria al tirar (el sonido puede cortarse un instante) y siempre reusa su misma ranura mientras sea suya; al encender no graba nada. MUTABLE solo se cruza mientras <span class="k">PLAY</span> corre.</p>
+<figure class="shot"><img src="shots/m20-melody-mix.png"><figcaption>MIX: la pista 1 en MELODY.</figcaption></figure>
+<figure class="shot"><img src="shots/m03-mix.png"><figcaption>MIX: el grupo, la criatura y el nivel de cada pista.</figcaption></figure>
+</section>
+<section class="brk"><h2>7. CIRCUITO: explorar un sonido</h2>
+<div class="two"><figure class="shot"><img src="shots/m01-circuit.png"><figcaption>El circuito como patch de Pure Data.</figcaption></figure>
+<div><p>Pulsa <span class="k">EDIT</span>. Ves el sonido de la pista como cajas y cables de Pure Data: arriba las entradas (<code>r note</code>, <code>r gate</code>…), abajo la salida <code>outlet~</code> y la cadena de efectos hasta <code>dac~</code>. Los cables brillan con la señal que pasa.</p>
+<ul>
+<li><span class="k">PRESET</span> → <b>dados</b>: un circuito nuevo. ←: el de antes (hay historia).</li>
+<li><span class="k">ALGO</span> → <b>mutar</b>: pequeños cambios (gira rápido para más). ←: deshacer.</li>
+<li><span class="k">K1</span>–<span class="k">K4</span>: <b>doblar</b>: cada perilla mueve varios puntos escondidos del circuito; abajo del lienzo dice qué mueve sobre todo.</li>
+<li>Las teclas lo tocan; la presión lo dobla.</li>
+</ul></div></div>
+<p class="note">Si algo te gusta, pulsa <span class="k">SAVE</span> y luego <span class="k">SAVE</span> otra vez para guardarlo en el banco.</p>
+</section>
+<section class=""><h2>8. EXPERIMENTAL: una variante por tecla</h2>
+<div class="two"><figure class="shot"><img src="shots/m18-exper-mix.png"><figcaption>La pista 1 en el grupo EXPERIMENTAL.</figcaption></figure>
+<div><p>En el grupo EXPERIMENTAL el circuito es solo el punto de partida. Cada <b>tecla</b> toca una <b>combinación al azar</b> de ese circuito:</p>
+<ul>
+<li>otros valores en las entradas de las cajas,</li>
+<li>algunas cajas cambiadas por otro objeto de Pd con las mismas entradas (un <code>lop~</code> que se vuelve <code>hip~</code>, un <code>osc~</code> que se vuelve <code>phasor~</code>…),</li>
+<li>a veces un cable que llega desde otra caja.</li>
+</ul>
+<p>La <b>misma tecla</b> siempre suena igual, así que se puede tocar: el teclado entero es un instrumento de 27 sonidos emparentados. Con los patrones (PLAY), cada nota también trae su variante.</p></div></div>
+<ul>
+<li><span class="k">PRESET</span>: dados nuevos = circuito nuevo y otras 27 variantes.</li>
+<li><span class="k">K1</span>–<span class="k">K4</span>: siguen doblando el circuito, y todas las variantes lo siguen.</li>
+<li>Las cajas <b>bloqueadas</b> en PATCH no cambian en ninguna variante.</li>
+</ul>
+</section>
+<section class="brk"><h2>9. MIX</h2>
+<p>Pulsa <span class="k">HOME</span>. Las cuatro pistas con su grupo, su criatura y su nivel. <span class="k">SELECT</span> elige la pista, <span class="k">ALGO</span> cambia su grupo.</p>
+<table><tr><th></th><th>Perilla</th></tr><tr><td><span class="k">K1</span></td><td>LEVEL: volumen de la pista.</td></tr><tr><td><span class="k">K2</span></td><td>PAN: izquierda / derecha.</td></tr><tr><td><span class="k">K3</span></td><td>LIFE: qué tan ocupado es su patrón al tocar sola.</td></tr><tr><td><span class="k">K4</span></td><td>VARY: cuánto se desvía el patrón cada vez.</td></tr></table>
+<p><span class="k">HOME</span> + las primeras cuatro teclas blancas duermen o despiertan las pistas 1–4.</p>
+</section>
+<section class=""><h2>10. EVOLVE: criar sonidos</h2>
+<div class="two"><figure class="shot"><img src="shots/m05-evolve.png"><figcaption>Cuatro hijos, cada uno su criatura y su ADN.</figcaption></figure>
+<div><p>Pulsa <span class="k">ARP</span>: el sonido tiene cuatro hijos, de parecidos (CLOSE) a salvajes (WILD). La tira de colores es su ADN: muestra qué cajas cambiaron.</p>
+<ul>
+<li><span class="k">SELECT</span>: escuchar otro hijo (se toca y se dobla).</li>
+<li><span class="k">ARP</span> otra vez: quedarse con ese hijo y criar cuatro suyos.</li>
+<li><span class="k">EDIT</span>: quedarse con ese hijo y volver al circuito.</li>
+<li><span class="k">PRESET</span>: otros cuatro hijos.</li>
+<li><span class="k">ALGO</span>: qué tanto se alejan de sus padres.</li>
+</ul></div></div>
+</section>
+<section class="brk"><h2>11. PATCH: editar el circuito a mano</h2>
+<div class="two"><figure class="shot"><img src="shots/m06-patch.png"><figcaption>Una caja elegida (azul) y su panel.</figcaption></figure>
+<figure class="shot"><img src="shots/m07-patch-held.png"><figcaption>Una caja editada queda bloqueada (HELD, candado naranja).</figcaption></figure></div>
+<p>Pulsa <span class="k">ENV</span>. Cada sonido tiene hasta <b>24 cajas</b>. Abajo del lienzo, el panel muestra la caja elegida, si está libre o bloqueada, y sus entradas.</p>
+<table><tr><th>Control</th><th>En PATCH</th></tr><tr><td><span class="k">SELECT</span></td><td>Elige la caja (también las vacías, para poner una nueva).</td></tr><tr><td><span class="k">ALGO</span></td><td>Cambia qué objeto es (girar rápido salta varios). Vaciar una caja la quita.</td></tr><tr><td><span class="k">PRESET</span></td><td>Su variante: el sample, el tipo de filtro de <code>biquad~</code> o la fórmula de <code>fexpr~</code>.</td></tr><tr><td><span class="k">K1</span>–<span class="k">K3</span></td><td>Los valores de sus entradas.</td></tr><tr><td><span class="k">K4</span></td><td>El cable que entra a la última entrada que moviste.</td></tr><tr><td><span class="k">ENV</span></td><td>Bloquear / soltar la caja.</td></tr></table>
+<p><b>Bloquear</b>: toda caja que editas queda bloqueada sola. Las cajas bloqueadas sobreviven a los dados, a las mutaciones y a las variantes de EXPERIMENTAL: así armas un sonido a mano y dejas que la máquina invente el resto alrededor.</p>
+</section>
+<section class="brk"><h2>12. Los objetos</h2>
+<p>88 objetos en total. Los nombres son los de Pure Data vanilla cuando existen; los objetos de control (<code>metro</code>, <code>random</code>…) corren a velocidad de señal: un “bang” es un pulso que sube.</p>
+<table><tr><th>Familia</th><th>Objetos</th></tr><tr><td>Fuentes</td><td><code>osc~ saw~ pulse~ phasor~ noise~ dust~ lorenz~ logis~ bytebeat~ wtbl~ super~ organ~ piano~ vox~ sig~ cos~ paf~ henon~</code></td></tr><tr><td>Físicos y samples</td><td><code>pluck~ blow~ modal~ vowel~ tabplay~ slice~ grain~ break~ tabread4~ tabosc4~</code></td></tr><tr><td>Matemática</td><td><code>+~ -~ *~ /~ min~ max~ clip~ pow~ exp~ log~ sqrt~ %~ abs~ wrap~ fold~ tanh~ crush~ mtof~ ftom~ dbtorms~ mix~</code></td></tr><tr><td>Filtros</td><td><code>lop~ hip~ bp~ vcf~ biquad~ bob~ slop~ rpole~ rzero~ cpole~ rzero_rev~</code></td></tr><tr><td>Retardo y desplazadores</td><td><code>delread~ vd~ lrshift~ pitchshift~ freqshift~</code></td></tr><tr><td>Envolventes y análisis</td><td><code>adsr~ decay~ slew~ line~ vline~ env~ threshold~ bonk~ sigmund~ sah~ samphold~ &gt;~ count~</code></td></tr><tr><td>Control</td><td><code>metro random drunk delay spigot select moses</code></td></tr><tr><td>Fórmulas</td><td><code>fexpr~</code> con 8 fórmulas recursivas (TWO POLES, SINE LOOP, HOT LOOP, TIMES LOOP, SMOOTH, PEAK, FOLD, SQUARE MAP).</td></tr></table>
+<p><code>biquad~</code> tiene seis tipos: LOW PASS, HIGH PASS, BAND PASS, NOTCH, PEAK, ALL PASS.</p>
+<table><tr><th>Objeto</th><th>Qué hace</th></tr><tr><td><code>paf~</code></td><td>El oscilador de formantes de Miller Puckette: un pico de vocal en cualquier nota. CENTRE es dónde está el pico, BW qué tan angosto.</td></tr><tr><td><code>freqshift~</code></td><td><code>hilbert~</code> y un seno complejo: mueve todos los parciales los mismos Hz. Lento es un “barber pole”; rápido, metal y campanas raras.</td></tr><tr><td><code>blow~</code></td><td>Una lengüeta sobre un tubo (una guía de onda): clarinetes, flautas, botellas. BREATH es el soplo (la envolvente), TONE el aire y el brillo.</td></tr><tr><td><code>pitchshift~</code></td><td>El transpositor de Pd: dos lecturas que se deslizan en un retardo, cruzadas. ±12 semitonos sin cambiar el tiempo.</td></tr><tr><td><code>henon~</code></td><td>El mapa de Hénon, un caos que da un paso en cada tic de su reloj; a la velocidad de la nota es un zumbido afinado.</td></tr></table>
+<p><b>Cómo los usan los dados.</b> Además de las fuentes de siempre, los circuitos pueden empezar desde cuatro fuentes hechas con estos objetos: <b>TABLE</b> (un trozo de un sample tocado como onda, <code>tabosc4~</code>, o un seno leído a través del sample, <code>tabread4~</code>), <b>EARS</b> (un circuito que escucha a otro suyo: <code>bonk~</code> oye sus golpes y pulsa una cuerda, <code>sigmund~</code> sigue su tono y canta con él, <code>env~</code> y <code>threshold~</code> abren una compuerta o un filtro), <b>MATH</b> (distorsión de fase con <code>pow~</code> y <code>cos~</code> como los Casio CZ, sync con <code>wrap~</code>, divisiones y curvas) y <b>BLOW</b> (<code>blow~</code>). Las voces a veces usan <code>paf~</code>, y después de un sonido puede venir <code>freqshift~</code> o <code>pitchshift~</code>. En la app, la página RECIPES tiene un control para cada una.</p>
+</section>
+<section class="brk"><h2>13. SPACE: eco, nube y efecto de pista</h2>
+<div class="two"><figure class="shot"><img src="shots/m08-space.png"><figcaption>SPACE, fila SENDS.</figcaption></figure>
+<div><p>Pulsa <span class="k">FX</span>. <span class="k">SELECT</span> elige la fila:</p>
+<table><tr><th>Fila</th><th>K1</th><th>K2</th><th>K3</th><th>K4</th></tr><tr><td>SENDS</td><td>ECHO</td><td>SPACE</td><td>DUCK</td><td>RETURN</td></tr><tr><td>ECHO</td><td>TIME</td><td>FDBK</td><td>TONE</td><td>WOW</td></tr><tr><td>CLOUD</td><td>SIZE</td><td>DECAY</td><td>TONE</td><td>FREEZE</td></tr><tr><td>INSERT</td><td>perillas del efecto</td><td></td><td></td><td></td></tr></table></div></div>
+<ul>
+<li><b>SENDS</b>: cuánto manda la pista al eco y a la nube; DUCK baja los efectos cuando pega el bombo (pista 1); RETURN, el volumen de los efectos.</li>
+<li><b>ECHO</b>: eco de cinta en tiempo musical (1/16 a 1/2), con wow.</li>
+<li><b>CLOUD</b>: reverb de nube; FREEZE la congela.</li>
+<li><b>INSERT</b>: el efecto propio de la pista. <span class="k">ALGO</span> elige cuál: ECHO, COMB, DECIM, STUT, RING, CODEC (glitch de compresión), CHORUS, PHASER.</li>
+</ul>
+</section>
+<section class="brk"><h2>14. LFO: movimiento, granos y resample</h2>
+<div class="two"><figure class="shot"><img src="shots/m21-lfo.png"><figcaption>LFO: los dos LFOs dibujados mientras se mueven; abajo las perillas de la fila.</figcaption></figure>
+<div><p>Pulsa <span class="k">LFO</span>. La página es del sonido de la pista elegida. <span class="k">SELECT</span> elige la fila:</p>
+<table><tr><th>Fila</th><th>K1</th><th>K2</th><th>K3</th><th>K4</th></tr><tr><td>LFO 1 / LFO 2</td><td>SHAPE</td><td>RATE</td><td>FADE</td><td>RETRIG</td></tr><tr><td>GRAIN</td><td>POS</td><td>DENSE</td><td>SCAN</td><td>PITCH</td></tr></table></div></div>
+<ul>
+<li><b>SHAPE</b>: SINE, TRI, SAW, SQUARE, S&amp;H o DRUNK (un paseo al azar). <b>RATE</b>: libre, de 0.02 a 41 Hz. <b>FADE</b>: cuánto tarda en entrar después de cada nota. <b>RETRIG</b>: vuelve a empezar con cada nota.</li>
+<li><span class="k">LFO</span> otra vez: el LFO de la fila <b>va al tempo</b> (BPM): RATE elige entonces una duración, de 1/16 a 4 compases. Otra vez: libre, a la velocidad más parecida.</li>
+<li><b>GRAIN</b>: la nube de granos del circuito. POS dónde lee en el sample, DENSE qué tan juntos y largos, SCAN qué tan rápido recorre el sample, PITCH su tono. Si el sonido no tiene granos, las perillas duermen.</li>
+</ul>
+<div class="two"><figure class="shot"><img src="shots/m22-granular.png"><figcaption>GRANULAR: un sonido nuevo hecho de granos del anterior (U1).</figcaption></figure>
+<div><table><tr><th>Control</th><th>En LFO</th></tr><tr><td><span class="k">ALGO</span> →</td><td><b>GRANULAR</b>: hace RESAMPLE del sonido a una ranura de usuario y arma un sonido nuevo, en el grupo y estilo de la pista, con una nube de granos de esa grabación.</td></tr><tr><td><span class="k">PRESET</span> →</td><td><b>MOVIMIENTO</b>: dados solo para los LFOs y a dónde van (filtro, nivel, paneo, efecto…). El timbre se queda.</td></tr><tr><td><span class="k">ALGO</span> ← / <span class="k">PRESET</span> ←</td><td>Deshacer: el sonido de antes.</td></tr><tr><td><span class="k">REC</span></td><td><b>RESAMPLE</b>, esté sonando o no (puede cortar el audio un instante mientras graba en la memoria).</td></tr></table></div></div>
+<p class="note">Las ranuras de usuario son 8 (U1–U8). Cuando se llenan, la siguiente grabación reemplaza a la más vieja. Los dados de cualquier pista también pueden usar tus grabaciones.</p>
+</section>
+<section class=""><h2>15. GLOBAL</h2>
+<p>Pulsa <span class="k">GLO</span>; <span class="k">SELECT</span> elige la fila.</p>
+<table><tr><th>Fila</th><th>K1</th><th>K2</th><th>K3</th><th>K4</th></tr><tr><td>PAULA</td><td>PAULA: salida de 4 canales 8 bits</td><td>RATE</td><td>LED (filtro)</td><td>STEREO</td></tr><tr><td>MASTER</td><td>DRIVE</td><td>A500</td><td>TEMPO</td><td>LOAD TEST</td></tr><tr><td>HARMONY</td><td>KEY (tonalidad)</td><td>MODE (modo)</td><td>CHORDS (compases por acorde)</td><td>PROG (progresión)</td></tr><tr><td>SYNC</td><td>EXT CLOCK: seguir reloj MIDI</td><td>CLOCK OUT: mandar reloj</td><td>NOTES OUT: mandar notas</td><td>STEMS: pistas por USB</td></tr><tr><td>STYLE</td><td>STYLE</td><td>TEMPO</td><td>ROLL ALL: cuatro pistas nuevas</td><td>BPM FOLLOWS</td></tr><tr><td>VIDEO</td><td>VIDEO: encender</td><td>CHANNEL: canal MIDI</td><td>LEVELS CC</td><td>USB PULSE</td></tr></table>
+<div class="two"><figure class="shot"><img src="shots/m12-glo-style.png"><figcaption>STYLE inclina los dados: TECHNO, RAVE, HAPPY, JUNGLE, ORGANIC, AMBIENT o EXPER (tal cual).</figcaption></figure>
+<figure class="shot"><img src="shots/m11-glo-harmony.png"><figcaption>HARMONY: la tonalidad y los acordes que siguen LEAD, DRONE y KEYS.</figcaption></figure></div>
+</section>
+<section class="brk"><h2>16. BANCO, PLAY y REC</h2>
+<div class="two"><figure class="shot"><img src="shots/m14-bank.png"><figcaption>El banco: 32 sonidos, cada uno su tag.</figcaption></figure>
+<div><p><b>BANCO</b> (<span class="k">SAVE</span>): 32 ranuras. <span class="k">SELECT</span> o <span class="k">PRESET</span> elige la ranura, <span class="k">SAVE</span> guarda ahí el sonido de la pista, <span class="k">EDIT</span> lo carga en la pista.</p>
+<p><b>PLAY</b>: las pistas tocan sus patrones vivos (golpes euclidianos, glitches con redobles, melodías que caminan por la escala, acordes largos…), al tempo de GLOBAL.</p>
+<p><b>REC</b>:</p>
+<ul>
+<li><b>Tocando</b>: graba lo que tocas en los pasos de la pista (acento si pegas fuerte, slide si ligas). <span class="k">PRESET</span> borra sus pasos.</li>
+<li><b>Detenido</b>: RESAMPLE. El sonido, doblado como está, se vuelve un sample (U1–U8) que los objetos de sample pueden usar.</li>
+</ul></div></div>
+</section>
+<section class=""><h2>17. SONG: canciones generativas</h2>
+<div class="two"><figure class="shot"><img src="shots/m15-song.png"><figcaption>Cuatro escenas y la forma de la canción.</figcaption></figure>
+<div><p>Pulsa <span class="k">SEQ</span>. Una canción son cuatro escenas — A INTRO, B RISE, C PEAK, D BREAK — y una <b>forma</b> generada que las recorre con transiciones suaves.</p>
+<ul>
+<li><span class="k">SELECT</span>: elige escena. <span class="k">SAVE</span>: captura los sonidos y la mezcla en ella (otra vez: vuelve a AUTO).</li>
+<li><span class="k">EDIT</span>: se queda en esa escena (otra vez: la forma sigue).</li>
+<li><span class="k">PRESET</span>: otra forma / la anterior. <span class="k">ALGO</span>: muta la forma / deshace.</li>
+<li>K1 LENGTH, K2 TRANS (transición), K3 EVOLVE (cada 8 compases una pista puede mutar), K4 SONG (encender / apagar).</li>
+<li><span class="k">REC</span>: una <b>toma</b>: la canción una vez desde el inicio, y se detiene sola.</li>
+</ul></div></div>
+<div class="two"><figure class="shot"><img src="shots/m16-songs.png"><figcaption>SONGS: el banco de 8 canciones.</figcaption></figure>
+<div><p><b>SONGS</b> (<span class="k">SEQ</span> otra vez): 8 canciones con sus sonidos. <span class="k">SELECT</span> elige, <span class="k">SAVE</span> guarda, <span class="k">EDIT</span> carga.</p></div></div>
+</section>
+<section class=""><h2>18. DJ</h2>
+<div class="two"><figure class="shot"><img src="shots/m17-dj.png"><figcaption>DJ: dos canciones del banco.</figcaption></figure>
+<div><p><span class="k">SEQ</span> por tercera vez. El deck A es la canción que suena (o una ranura: <span class="k">ALGO</span>), el deck B una ranura del banco (<span class="k">PRESET</span>).</p>
+<ul>
+<li>K1 CROSSFADE: pasa las pistas de A a B una por una, a tiempo: DRONE, LEAD, GLITCH y al final BEAT.</li>
+<li>K2 NUDGE, K3 FILTER A, K4 FILTER B (izquierda pasa-bajos, derecha pasa-altos).</li>
+<li><span class="k">EDIT</span>: SYNC (el tempo sigue al crossfader).</li>
+<li>Mantén <span class="k">REC</span> y gira <span class="k">SELECT</span>: scratch.</li>
+</ul></div></div>
+</section>
+<section class="brk"><h2>19. VIDEO: pulsos para un sintetizador de video</h2>
+<div class="two"><figure class="shot"><img src="shots/m13-glo-video.png"><figcaption>GLOBAL, fila VIDEO.</figcaption></figure>
+<div><p>En GLOBAL → VIDEO, <span class="k">K1</span> lo enciende. Todo sale por <b>USB-MIDI</b> en el canal elegido (<span class="k">K2</span>, por defecto 16):</p>
+<table><tr><th>Mensaje</th><th>Cuándo</th></tr><tr><td>Notas 36–39</td><td>cada golpe de la pista 1–4, con su fuerza</td></tr><tr><td>Nota 48</td><td>cada tiempo</td></tr><tr><td>Nota 49</td><td>cada compás</td></tr><tr><td>Program change</td><td>al cambiar de escena (0 INTRO … 3 BREAK)</td></tr><tr><td>CC 20–23 / CC 24</td><td>nivel de cada pista / de la mezcla (K3, unas 30 veces por segundo)</td></tr></table></div></div>
+<p><b>USB PULSE</b> (<span class="k">K4</span>): los golpes también salen como pulsos de audio por USB, en los canales 7–10 (uno por pista). Con esto encendido, las pistas por separado (STEMS) pasan a mono en los canales 3–6. Los canales 1–2 siempre son la mezcla.</p>
+<p class="note">El jack TRS del FM-1 es solo entrada MIDI, así que el video sale por USB.</p>
+</section>
+<section class="brk"><h2>20. La app compañera</h2>
+<p><b>WarehousePlanet.exe</b> (Windows) y <b>WarehousePlanet.apk</b> (Android, por USB-OTG) hablan con el FM-1 por USB. Tienen el mismo motor de sonido que el firmware: lo que oyes en la app es lo que hace el FM-1. Mientras el FM-1 toca (PLAY o una toma), no acepta escrituras.</p>
+<figure class="wide"><img src="app/t1-tracks.png"><figcaption>TRACKS: las cuatro pistas con su criatura y su tag; grupo, dados, mutar, nivel, paneo, estilo.</figcaption></figure>
+<figure class="wide"><img src="app/t2-patch.png"><figcaption>PATCH: el circuito con cables reales. Arrastra de una salida a una entrada; toca un cable para cortarlo. Los 88 objetos (los de Pd vanilla en rosa), HOLD THIS BOX, tipo y fórmula. OPEN .PD importa un patch de Pure Data.</figcaption></figure>
+</section>
+<section class=""><h2>21. La app: más páginas</h2>
+<table><tr><th>Página</th><th>Qué hace</th></tr><tr><td>FM-1</td><td>Conectar, ver los archivos del FM-1, respaldo de todo.</td></tr><tr><td>RECIPES</td><td>Qué prefieren los dados en cada grupo: 20 fuentes, 9 efectos, 7 probabilidades. Se manda al FM-1 y sus dados obedecen.</td></tr><tr><td>BANKS</td><td>Los 4 bancos de 8 sonidos: traer, mandar, guardar en archivo.</td></tr><tr><td>SONGS</td><td>Las 8 canciones: traer, guardar en la biblioteca, mandar.</td></tr><tr><td>SAMPLES</td><td>Importar un WAV a una ranura de sample (o volverlo BREAK de 16 cortes).</td></tr><tr><td>MASCOTS</td><td>Editar las mascotas de las pistas y mandarlas.</td></tr></table>
+<div class="two"><figure class="shot"><img src="app/t3-recipes.png"><figcaption>RECIPES.</figcaption></figure><figure class="shot"><img src="app/t6-banks.png"><figcaption>BANKS: cada sonido, su criatura y su tag.</figcaption></figure></div>
+<p><b>Importar Pure Data</b>: OPEN .PD (o soltar el archivo en la ventana) convierte el lienzo de arriba de un patch en el PATCH de la pista. Los números de creación se vuelven perillas, <code>[r note] [r gate] [r vel] [r k1..k4]</code> son la voz, y lo que no existe en el FM-1 se nombra en la barra de estado.</p>
+</section>
+<section class="brk"><h2>22. Tarjeta rápida</h2>
+<table><tr><th>Quiero…</th><th>Hago…</th></tr><tr><td>un sonido nuevo</td><td><span class="k">EDIT</span> → <span class="k">PRESET</span> →</td></tr><tr><td>volver al de antes</td><td><span class="k">PRESET</span> ←</td></tr><tr><td>variarlo un poco</td><td><span class="k">ALGO</span> →</td></tr><tr><td>doblarlo</td><td><span class="k">K1</span>–<span class="k">K4</span></td></tr><tr><td>criar hijos</td><td><span class="k">ARP</span>, <span class="k">SELECT</span>, <span class="k">ARP</span></td></tr><tr><td>una variante en cada tecla</td><td><span class="k">HOME</span>, <span class="k">ALGO</span> → EXPERIMENTAL</td></tr><tr><td>cambiar una caja a mano</td><td><span class="k">ENV</span>, <span class="k">SELECT</span>, <span class="k">ALGO</span>, <span class="k">K1</span>–<span class="k">K4</span></td></tr><tr><td>guardarlo</td><td><span class="k">SAVE</span>, <span class="k">SAVE</span></td></tr><tr><td>que toque sola</td><td><span class="k">PLAY</span></td></tr><tr><td>grabar lo que toco</td><td><span class="k">PLAY</span>, <span class="k">REC</span></td></tr><tr><td>volverlo sample</td><td><span class="k">REC</span> (detenido) / <span class="k">LFO</span>, <span class="k">REC</span></td></tr><tr><td>un sonido granular de este</td><td><span class="k">LFO</span>, <span class="k">ALGO</span> →</td></tr><tr><td>que se mueva distinto</td><td><span class="k">LFO</span>, <span class="k">PRESET</span> →</td></tr><tr><td>un LFO al tempo</td><td><span class="k">LFO</span>, <span class="k">SELECT</span>, <span class="k">LFO</span></td></tr><tr><td>una melodía que suene bien</td><td><span class="k">HOME</span>, <span class="k">ALGO</span> → MELODY, <span class="k">PLAY</span></td></tr><tr><td>una canción</td><td><span class="k">SEQ</span>, <span class="k">PLAY</span></td></tr><tr><td>callar una pista</td><td><span class="k">HOME</span> + tecla blanca 1–4</td></tr><tr><td>pulsos de video</td><td><span class="k">GLO</span>, <span class="k">SELECT</span> → VIDEO, <span class="k">K1</span></td></tr></table>
+<div class="art"><img src="art/cover.png" style="width:70%"></div>
+</section>
+</body></html>

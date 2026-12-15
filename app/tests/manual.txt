@@ -1,0 +1,106 @@
+# The manual's pictures: every page, in the order the manual tells them
+#   app/build/host/warehouse-planet_host app/tests/manual.txt manual/shots
+wait 900
+shot m00-intro.png
+wait 2600
+tap SEQ
+turn K4 -127
+wait 200
+tap HOME
+wait 200
+tap EDIT
+wait 500
+shot m01-circuit.png
+turn K1 30
+turn K2 -20
+wait 400
+shot m02-bends.png
+tap HOME
+wait 500
+shot m03-mix.png
+turn PRESET 1
+wait 400
+tap EDIT
+wait 500
+shot m04-dice.png
+tap ARP
+wait 600
+shot m05-evolve.png
+tap EDIT
+wait 300
+tap ENV
+wait 600
+shot m06-patch.png
+turn SELECT 2
+turn K1 20
+wait 500
+shot m07-patch-held.png
+tap EDIT
+tap FX
+wait 500
+shot m08-space.png
+turn SELECT 3
+wait 400
+shot m09-insert.png
+tap GLO
+wait 500
+shot m10-glo-paula.png
+turn SELECT 2
+wait 400
+shot m11-glo-harmony.png
+turn SELECT 2
+wait 400
+shot m12-glo-style.png
+turn SELECT 1
+wait 400
+shot m13-glo-video.png
+tap SAVE
+wait 500
+tap SAVE
+wait 400
+shot m14-bank.png
+tap SEQ
+wait 500
+shot m15-song.png
+tap SEQ
+wait 500
+shot m16-songs.png
+tap SEQ
+wait 600
+shot m17-dj.png
+tap HOME
+wait 300
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+wait 600
+shot m18-exper-mix.png
+tap EDIT
+wait 500
+tap PLAY
+wait 2500
+shot m19-play.png
+tap PLAY
+wait 300
+# MELODY (the eleventh group), the LFO page, GRANULAR
+tap HOME
+wait 300
+turn ALGO 1
+wait 600
+expect role 10
+shot m20-melody-mix.png
+tap LFO
+wait 400
+turn K2 2
+wait 100
+shot m21-lfo.png
+turn ALGO 1
+wait 600
+expect grain 1
+shot m22-granular.png

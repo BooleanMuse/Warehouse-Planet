@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "id": "warehouse-planet",
+  "name": "Warehouse Planet",
+  "author": "Skarmuse",
+  "license": "MPL-2.0",
+  "tagline": "a sound-exploration toy: roll, mutate, evolve",
+  "description": "No presets: every sound is a machine-made Pd-style circuit of up to 24 boxes (88 objects, Pd vanilla's included) you roll, mutate, evolve and edit by hand. 18 sound groups, from glitch, acid and rave to nature, dungeon and real instruments (guitars, sax, flute, strings, piano), samples, granular, physical models, generative songs and melodies, an LFO page, MIDI and video sync, live recording, an 8-song bank and 10-channel USB stems. For experimental, IDM, rave and ambient music.",
+  "tags": ["synth", "generative", "experimental", "ambient"],
+  "install": "https://booleanmuse.github.io/warehouse-planet/install/",
+  "site": "https://booleanmuse.github.io/warehouse-planet/",
+  "source": "https://github.com/BooleanMuse/warehouse-planet",
+  "screenshot": "manual/shots/m03-mix.png",
+  "hardware": {
+    "models": ["FM-1"],
+    "flash": ["856014", "B36014"],
+    "features": ["usb-audio-in", "usb-audio-out", "second-core", "velocity", "pressure", "screen-reader", "companion"]
+  },
+  "credits": "Built on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments); characters and title art by Skarmuse."
+}

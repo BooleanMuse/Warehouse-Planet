@@ -1,0 +1,58 @@
+# LFO: the LFO button's page. The rows, the LFOs on the tempo and free, MOTION (PRESET), GRANULAR (ALGO: the sound
+# resampled, a cloud of grains from it), RESAMPLE (REC, while playing too), back undoes
+#   app/build/host/warehouse-planet_host app/tests/lfo.txt app/build/lfo
+wait 600
+tap SEL
+tap SEL
+tap SEL
+expect track 3
+tap LFO
+expect page 10
+expect lforow 0
+expect lfo1 0
+shot f0-lfo.png
+# LFO 1 on the tempo, a beat, then three lengths longer: a bar; the next shape
+expect lfosync 0
+tap LFO
+expect lfosync 1
+turn K2 3
+turn K1 1
+expect lfo1 0
+shot f1-sync.png
+# free again
+tap LFO
+expect lfosync 0
+# MOTION: new LFOs and their rows, the circuit kept (the same number of boxes), PRESET back undoes
+expect hist 0
+turn PRESET 1
+expect hist 1
+expect lfo1 0
+shot f2-motion.png
+turn PRESET -1
+expect hist 0
+# GRANULAR: the sound into user slot 1, a new sound of grains from it
+expect usmp 0
+expect grain -1
+turn ALGO 1
+expect usmp 1
+expect grain 1
+expect lforow 2
+expect show 0
+shot f3-granular.png
+wav granular.wav
+tap PLAY
+wait 6000
+turn K1 30
+turn K2 -20
+wait 3000
+shot f4-grain-knobs.png
+# REC on this page resamples while playing: slot 2
+tap REC
+expect usmp 2
+wait 2000
+tap PLAY
+# back: the sound before (the boot's: no grains in it)
+turn ALGO -1
+expect grain -1
+turn SELECT -2
+expect lforow 0

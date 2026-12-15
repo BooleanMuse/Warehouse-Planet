@@ -1,0 +1,21 @@
+# VIDEO (GLOBAL, sixth row): hits, beat and bar pulses, the scene and the levels to MIDI on channel 16 for a video
+# synth; the hits as pulses on USB audio 7..10 (stems mono on 3..6)
+#   app/build/host/warehouse-planet_host app/tests/video.txt app/build/video
+wait 600
+tap GLO
+turn SELECT 5
+expect vidseen 0
+turn K1 127
+shot v0-video.png
+usbwav video.wav
+tap PLAY
+wait 2500
+expect_out USB 9F 31 7F
+expect_out USB 9F 30 7F
+expect_out USB CF 00
+expect vidseen 31
+shot v1-playing.png
+tap PLAY
+wait 100
+expect_out USB 8F 30 00
+usbwavstop

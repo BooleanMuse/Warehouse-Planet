@@ -1,0 +1,8 @@
+# BATTERY: the host's cell reads full (raw 620): about 100 %, the icon in the header, the words on GLOBAL row 2
+wait 1500
+expect bat 99
+shot b0-header.png
+tap GLO
+turn SELECT 1
+wait 300
+shot b1-global.png

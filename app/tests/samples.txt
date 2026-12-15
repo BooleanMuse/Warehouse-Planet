@@ -1,0 +1,155 @@
+# which samples the dice picks: 12 sounds a track, printed by "expect show 0"
+wait 400
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+tap SEL
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+tap SEL
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+tap SEL
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+turn PRESET 1
+wait 60
+expect show 0
+tap SEL
+tap SEL
+tap EDIT
+wait 300
+tap SEL
+tap SEL

@@ -1,0 +1,9 @@
+# the render's cost: idle, then PLAY 10 s (a song), each printed by "expect prof 0"
+wait 2000
+expect prof 0
+wait 5000
+expect prof 0
+tap PLAY
+wait 10000
+expect prof 0
+tap PLAY

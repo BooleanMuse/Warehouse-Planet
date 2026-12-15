@@ -1,0 +1,42 @@
+# EXPERIMENTAL (the tenth group): track 3 turned to it on MIX (ALGO); its sound plays a variant a key (other values,
+# objects, cables), the same key the same variant again; rolled three times; heard by hand
+#   app/build/host/warehouse-planet_host app/tests/exper.txt app/build/exper
+wait 600
+tap SEQ
+turn K4 -127
+expect songon 0
+tap SEL
+tap SEL
+tap HOME
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+expect role 9
+expect exper 31
+shot x1-mix.png
+tap EDIT
+turn PRESET 1
+expect exper 31
+turn PRESET 1
+expect exper 31
+wait 100
+shot x2-sound.png
+wav exper.wav
+key 2 down 100
+wait 400
+key 2 up
+key 6 down 100
+wait 400
+key 6 up
+key 11 down 100
+wait 400
+key 11 up
+key 2 down 100
+wait 400
+key 2 up
+wait 600
+wavstop

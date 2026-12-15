@@ -1,0 +1,55 @@
+# the toy: dice, back, mutate, bends, roles, the bank
+#   app/build/host/warehouse-planet_host app/tests/explore.txt app/build/explore
+wait 600
+expect page 0
+expect hist 0
+key 7 down 110
+wait 250
+shot e1-circuit.png
+key 7 up
+turn PRESET 1
+expect hist 1
+expect muts 0
+turn PRESET -1
+expect hist 0
+turn ALGO 1
+expect hist 1
+expect muts 1
+turn K1 3
+expect k1 67
+key 7 down 110
+wait 250
+shot e2-bent.png
+key 7 up
+tap HOME
+expect page 1
+expect role 0
+turn ALGO 1
+expect role 1
+expect hist 2
+wait 30
+shot e3-mix.png
+tap SAVE
+expect page 3
+turn SELECT 2
+expect bslot 2
+tap SAVE
+expect banked 1
+wait 30
+shot e4-bank.png
+turn PRESET 1
+expect muts 0
+tap EDIT
+expect page 0
+expect role 1
+tap SEL
+expect track 1
+tap GLO
+expect page 2
+turn K1 1
+expect paula 1
+wait 3500
+reboot
+wait 600
+expect paula 1
+expect hist 0

@@ -1,0 +1,2 @@
+# phase 8: every Pd vanilla object alone, fed a saw with a pulse in it: none goes wild (NaN, huge) or stays silent
+expect pdnodes 0

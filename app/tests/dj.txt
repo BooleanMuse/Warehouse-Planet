@@ -1,0 +1,71 @@
+# DJ: two songs of the bank mixed part by part, the tempo synced, a scratch
+#   app/build/host/warehouse-planet_host app/tests/dj.txt app/build/dj
+wait 600
+tap SEQ
+tap SEQ
+expect page 7
+tap SAVE
+expect songs 1
+turn SELECT 1
+tap GLO
+turn SELECT 1
+turn K3 30
+expect tempo 90
+turn PRESET 1
+tap SEL
+turn PRESET 1
+tap SEL
+turn PRESET 1
+tap SEL
+turn PRESET 1
+tap SEQ
+tap SEQ
+tap SAVE
+expect songs 2
+turn SELECT -1
+tap EDIT
+expect tempo 60
+turn SELECT 1
+tap SEQ
+expect page 8
+expect djb 1
+expect dj 0
+shot d0-dj.png
+tap PLAY
+wav dj.wav
+wait 3000
+turn K1 50
+wait 2500
+expect dj 2
+shot d1-half.png
+turn K1 127
+wait 2500
+expect dj 4
+expect tempo 60
+tap EDIT
+wait 200
+expect tempo 90
+turn K3 -40
+turn K4 50
+wait 2000
+press REC
+turn SELECT -8
+wait 300
+expect scratch 1
+shot d2-scratch.png
+turn SELECT 4
+wait 300
+turn SELECT -6
+wait 400
+release REC
+wait 600
+expect scratch 0
+turn K1 -127
+wait 3000
+expect dj 0
+expect tempo 60
+wavstop
+tap SEQ
+expect page 6
+expect songon 1
+tap PLAY

@@ -1,0 +1,38 @@
+# WAREHOUSE PLANET: the title at boot; in PLAY nobody sleeps on their own (INTRO keeps BEAT at half, not silent);
+# HOME + key 1 puts track 1 to sleep, the same again wakes it; EVOLVE at full changes a playing track every 8 bars
+#   app/build/host/warehouse-planet_host app/tests/wake.txt app/build/wake
+splashshot w0-splash.png
+wait 600
+expect intro 1
+shot w1-intro.png
+tap SEQ
+expect intro 0
+expect page 6
+turn K3 127
+tap PLAY
+wait 6000
+expect scene 0
+expect gain0 50
+expect awake0 1
+wait 10000
+expect awake0 1
+shot w2-playing.png
+press HOME
+tapkey w0 100
+release HOME
+wait 400
+expect awake0 0
+shot w3-asleep.png
+wait 3000
+press HOME
+tapkey w0 100
+release HOME
+wait 400
+expect awake0 1
+shot w4-awake.png
+wait 20000
+expect evolved 1
+expect awake0 1
+shot w5-evolving.png
+tap PLAY
+expect running 0

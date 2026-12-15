@@ -1,0 +1,24 @@
+# SYNC: our clock out while PLAY (6 a 16th, Start/Stop), then an outside clock leading (Start, 96 ticks, Stop)
+#   app/build/host/warehouse-planet_host app/tests/sync.txt app/build/sync
+wait 600
+tap GLO
+turn SELECT 3
+shot y0-sync.png
+expect ext 0
+tap PLAY
+wait 1000
+expect_out USB FA
+tap PLAY
+expect_out USB FC
+expect clocks_out 52
+wait 300
+midi FA
+clock 96 16
+expect ext 1
+expect extbpm 157
+expect sixn 16
+shot y1-ext.png
+midi FC
+expect running 0
+wait 800
+expect ext 0

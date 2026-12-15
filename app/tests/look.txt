@@ -1,0 +1,16 @@
+# WAREHOUSE PLANET: the desktop look (amiga.h): the title as a cracktro (copper bars, stars, cube, scroller), a page
+# wiped in by a copper bar, the window chrome on every page
+#   app/build/host/warehouse-planet_host app/tests/look.txt app/build/look
+wait 900
+expect intro 1
+shot l0-title.png
+wait 700
+shot l1-title.png
+tap SEQ
+wait 60
+shot l2-wipe.png
+wait 400
+shot l3-page.png
+tap PLAY
+wait 1500
+shot l4-tunnel.png

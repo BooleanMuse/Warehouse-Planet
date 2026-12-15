@@ -1,0 +1,16 @@
+diff --git a/host/plat_host.c b/host/plat_host.c
+index 1c42b55..92efce7 100644
+--- a/host/plat_host.c
++++ b/host/plat_host.c
+@@ -3107,6 +3107,11 @@ static void sim_render(int32_t *blk)            /* one APP_BLOCK-frame block, as
+     render_ns_total += dt;
+     render_budget_ns_total += APP_BLOCK * 1e9 / 44100.0;
+     cpu_pct = (uint32_t)(100.0 * dt / (APP_BLOCK * 1e9 / 44100.0));
++    {   /* Warehouse Planet local patch: FM1B_HOST_CPU_PCT=N shows a fixed load, so screenshots repeat byte for byte */
++        static int fixed = -2;
++        if (fixed == -2) { const char *v = getenv("FM1B_HOST_CPU_PCT"); fixed = v && v[0] ? atoi(v) : -1; }
++        if (fixed >= 0) cpu_pct = (uint32_t)fixed;
++    }
+ }
+ 
+ static void sim_ms_end(int frame)

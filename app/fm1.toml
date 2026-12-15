@@ -1,0 +1,24 @@
+# WAREHOUSE PLANET's build settings (fm1-base tools/build.py)
+name = "WAREHOUSE-PLANET"
+id_prefix = "FM-1_6157"        # package identity: dev FM-1_615700, releases FM-1_6157XXYYZZ (57 was taken on the Firmware Hub, 2026-12-14)
+usb_manufacturer = "Warehouse Planet"
+usb_product = "WAREHOUSE PLANET"
+o2 = ["dsp/engine.c", "dsp/nodes.c", "dsp/bus.c", "dsp/smp.c"]   # the DSP at -O2
+app_end = 0x9F000                 # a bigger app slot: 48 KiB more code (mascots from 0x9F000, samples from 0xA7000)
+cpu2 = true                         # the second core renders half the voices
+cpu2_fallback = true                # if it fails: one core until power-off, no restart
+companion = true                    # the Warehouser Companion app: sounds, recipes, songs, samples, mascots as files (companion.h)
+usb_audio_channels = 10             # USB audio: the master on 1-2, the four tracks' stems on 3-10 (GLOBAL SYNC STEMS); with VIDEO's USB PULSE the stems mono on 3-6, the pulses on 7-10
+words = "words.tsv"
+tagline = "a sound-exploration toy: roll, mutate, evolve"
+licence = "MPL-2.0"
+description = "No presets: every sound is a machine-made Pd-style circuit of up to 24 boxes (88 objects, Pd vanilla's included) you roll, mutate, evolve and edit by hand. 18 sound groups, from glitch, acid and rave to nature, dungeon and real instruments (guitars, sax, flute, strings, piano), samples, granular, physical models, generative songs and melodies, an LFO page, MIDI and video sync, live recording, an 8-song bank and 10-channel USB stems. For experimental, IDM, rave and ambient music."
+tags = ["synth", "generative", "experimental", "ambient"]
+author = "Skarmuse"
+screenshot = "manual/shots/m03-mix.png"
+font_trim = true                    # each glyph stored as its lit box: the same pixels, ~34 KB less flash (2026-12-13)
+ram_layout = "packed"               # one SRAM budget for RAM code, .data/.bss and the pool: ~44 KB free together instead of 4.7 + 10.5 apart
+install = "https://booleanmuse.github.io/warehouse-planet/install/"
+site = "https://booleanmuse.github.io/warehouse-planet/"
+repo = "https://github.com/BooleanMuse/warehouse-planet"
+credits = "Built on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments); characters and title art by Skarmuse."

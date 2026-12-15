@@ -1,0 +1,100 @@
+# The six newer groups on track 3 (MIX, ALGO on from LEAD): NATURE rolled four times (its kinds), GRANULAR (a
+# neighbour's sound rendered into its slot a moment after it settles), MUTABLE (its NEAR rows; it breeds with a
+# neighbour every 8 bars of PLAY), DUNGEON, 80S and 90S rolled from their own sources; each heard playing
+#   app/build/host/warehouse-planet_host app/tests/groups6.txt app/build/groups6
+wait 600
+tap SEQ
+turn K4 -127
+expect songon 0
+tap SEL
+tap SEL
+tap HOME
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+expect role 11
+wait 300
+shot g1-nature-mix.png
+tap EDIT
+turn PRESET 1
+expect role 11
+wav nature1.wav
+tap PLAY
+wait 6000
+tap PLAY
+wavstop
+turn PRESET 1
+expect role 11
+wav nature2.wav
+tap PLAY
+wait 6000
+tap PLAY
+wavstop
+turn PRESET 1
+expect role 11
+wav nature3.wav
+tap PLAY
+wait 6000
+tap PLAY
+wavstop
+turn PRESET 1
+expect role 11
+wav nature4.wav
+tap PLAY
+wait 6000
+tap PLAY
+wavstop
+tap HOME
+turn ALGO 1
+expect role 12
+wait 1200
+expect granfrom 1
+expect grain 1
+shot g2-granular.png
+wav granular.wav
+tap PLAY
+wait 6000
+tap PLAY
+wavstop
+turn ALGO 1
+expect role 13
+expect nearrows 2
+expect mutcount 0
+wav mutable.wav
+tap PLAY
+wait 20000
+shot g3-mutable.png
+tap PLAY
+wavstop
+expect mutcount 1
+turn ALGO 1
+expect role 14
+expect rolemade 1
+wav dungeon.wav
+tap PLAY
+wait 8000
+tap PLAY
+wavstop
+turn ALGO 1
+expect role 15
+expect rolemade 1
+wav eighties.wav
+tap PLAY
+wait 6000
+tap PLAY
+wavstop
+turn ALGO 1
+expect role 16
+expect rolemade 1
+wav nineties.wav
+tap PLAY
+wait 6000
+shot g4-90s.png
+tap PLAY
+wavstop

@@ -1,0 +1,27 @@
+# PLAY: the four tracks play their lives at 120 BPM; LIFE and VARY; TEMPO; stop
+#   app/build/host/warehouse-planet_host app/tests/life.txt app/build/life
+wait 600
+expect running 0
+wav life-120.wav
+tap PLAY
+expect running 1
+wait 2500
+shot l1-playing.png
+wait 1500
+tap HOME
+turn K3 -5
+wait 2000
+shot l2-mix.png
+tap GLO
+turn SELECT 1
+turn K3 4
+wait 3000
+wavstop
+shot l3-tempo.png
+tap PLAY
+expect running 0
+wait 300
+tap PLAY
+turn PRESET 1
+wait 1500
+tap PLAY

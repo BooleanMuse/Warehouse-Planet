@@ -1,0 +1,54 @@
+# MELODY: the eleventh group. Track 3 turned to MELODY on MIX (ALGO on from LEAD, eight groups), rolled; each roll a
+# singable sound from the group's own sources and a melody (hook, phrase or arpeggio) in the song's key. NOTES OUT on,
+# so midi_out.txt has what it played (channel 3) for the key check
+#   app/build/host/warehouse-planet_host app/tests/melody.txt app/build/melody
+wait 600
+tap SEQ
+turn K4 -127
+expect songon 0
+tap GLO
+turn SELECT 3
+turn K3 127
+tap SEL
+tap SEL
+tap HOME
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+expect role 10
+expect rolemade 1
+tap EDIT
+shot m0-melody.png
+wav melody1.wav
+tap PLAY
+wait 8000
+tap PLAY
+wavstop
+turn PRESET 1
+expect role 10
+expect rolemade 1
+wav melody2.wav
+tap PLAY
+wait 8000
+tap PLAY
+wavstop
+turn PRESET 1
+expect rolemade 1
+wav melody3.wav
+tap PLAY
+wait 8000
+tap PLAY
+wavstop
+turn PRESET 1
+expect rolemade 1
+wav melody4.wav
+tap PLAY
+wait 8000
+shot m1-playing.png
+tap PLAY
+wavstop
