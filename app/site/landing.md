@@ -16,11 +16,11 @@ This is version {{VERSION}}. You install it at your own risk, and the installer 
 - [Try it in the browser](emu/). It runs the same code as the FM-1, with sound.
 - [Install](install/) it from Chrome or Edge, with the FM-1 connected by USB.
 - The [Manual](manual/), and the full PDF manual in
-  [English](https://github.com/BooleanMuse/warehouse-planet/raw/main/manual/WarehousePlanet_Manual_en.pdf) and
-  [Spanish](https://github.com/BooleanMuse/warehouse-planet/raw/main/manual/WarehousePlanet_Manual_es.pdf).
+  [English](https://github.com/BooleanMuse/Warehouse-Planet/raw/main/manual/WarehousePlanet_Manual_en.pdf) and
+  [Spanish](https://github.com/BooleanMuse/Warehouse-Planet/raw/main/manual/WarehousePlanet_Manual_es.pdf).
 - [Download {{PKG}}](firmware/{{PKG}}) to use the command-line installer: `python3 tools/fm1_install.py {{PKG}}`.
 - The companion app for Windows and Android (sounds, Pure Data patches, recipes, songs, samples, characters) is in
-  the [Source](https://github.com/BooleanMuse/warehouse-planet), under `companion/`.
+  the [Source](https://github.com/BooleanMuse/Warehouse-Planet), under `companion/`.
 - The code is under MPL-2.0, built on fm1-base and felucca-bsp, which come from Felucca by Leo Kuroshita, Hügelton
   Instruments. The characters and title art are by Skarmuse, all rights reserved.
 

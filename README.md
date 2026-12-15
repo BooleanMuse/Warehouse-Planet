@@ -9,10 +9,10 @@ drones, nature, dungeon, 80s, 90s, real instruments, EXPERIMENTAL where every ke
 tracks, generative songs and melodies, samples, granular, live recording, an 8-song bank, MIDI and video sync and
 10-channel USB audio stems.
 
-- **Install:** https://booleanmuse.github.io/warehouse-planet/install/ (Chrome or Edge, the FM-1 on USB), or from
+- **Install:** https://booleanmuse.github.io/Warehouse-Planet/install/ (Chrome or Edge, the FM-1 on USB), or from
   the FM-1 Firmware Hub. Back up your FM-1's flash with M-Flasher first if you want a copy of everything.
 - **Manual:** [English PDF](manual/WarehousePlanet_Manual_en.pdf) · [PDF en español](manual/WarehousePlanet_Manual_es.pdf)
-- **Try it in the browser:** https://booleanmuse.github.io/warehouse-planet/emu/
+- **Try it in the browser:** https://booleanmuse.github.io/Warehouse-Planet/emu/
 
 | Folder | What |
 |---|---|
@@ -24,7 +24,7 @@ tracks, generative songs and melodies, samples, granular, live recording, an 8-s
 
 ## Build
 
-    git clone --recursive https://github.com/BooleanMuse/warehouse-planet
+    git clone --recursive https://github.com/BooleanMuse/Warehouse-Planet
     ./build.sh                     # app/build/warehouse-planet.fwsc (JieLi toolchain + AC79 SDK: see fm1-base's README)
     ./build.sh --host              # the host simulator
     sh tests/run_tests.sh          # every test in app/tests, then the companion files test

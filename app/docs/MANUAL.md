@@ -6,8 +6,8 @@ dice, mutate, breed, bend and edit those circuits until you find sounds nobody h
 instead of a name the screen shows a small being that dances with the sound, and a graffiti tag that is its signature.
 
 This page is the short manual. The full one, with every page and every object, is a PDF in
-[English](https://github.com/BooleanMuse/warehouse-planet/raw/main/manual/WarehousePlanet_Manual_en.pdf) and
-[Spanish](https://github.com/BooleanMuse/warehouse-planet/raw/main/manual/WarehousePlanet_Manual_es.pdf).
+[English](https://github.com/BooleanMuse/Warehouse-Planet/raw/main/manual/WarehousePlanet_Manual_en.pdf) and
+[Spanish](https://github.com/BooleanMuse/Warehouse-Planet/raw/main/manual/WarehousePlanet_Manual_es.pdf).
 
 ![The MIX page: four tracks, each with its group, its creature and its level](img/m03-mix.png "MIX")
 
