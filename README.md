@@ -1,4 +1,3 @@
-# WAREHOUSE PLANET
 
 ![WAREHOUSE PLANET](app/site/img/title.png)
 
