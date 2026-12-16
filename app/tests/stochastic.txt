@@ -1,15 +1,28 @@
 # STOCHASTIC (SuperCollider's manner): track 3 turned to the new group on MIX (ALGO back from LEAD), rolled, its
 # circuits from gendy~, maps~, ringz~, blip~, formant~, lfnoise~ and its life a pattern (Pbind's way: drawn anew
 # each time round); heard playing. stochsweep: 300 rolls over the styles, four in five at least with SC boxes.
+# The Pd groups keep SC out (pdsweep: no SC box, no pattern) unless HOME again on MIX lets it in (scon, kept with
+# the recipes); NATURE and GRANULAR mix it in freely (colorsweep: about half).
 #   app/build/host/warehouse-planet_host app/tests/stochastic.txt app/build/stochastic
 wait 600
 expect stochsweep 1
+expect pdsweep 1
+expect colorsweep 1
 tap SEQ
 turn K4 -127
 expect songon 0
 tap SEL
 tap SEL
 tap HOME
+expect page 1
+expect role 2
+expect scon 0
+tap HOME
+expect scon 1
+wait 300
+shot s1-lead-sc.png
+tap HOME
+expect scon 0
 turn ALGO -1
 turn ALGO -1
 turn ALGO -1

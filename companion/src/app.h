@@ -144,7 +144,8 @@ inline void SaveRecipes() {
     SaveBytes(DataPath("recipes.wrcp"), Bytes((uint8_t*)&A.rcp, (uint8_t*)&A.rcp + sizeof A.rcp));
     core_recipes(&A.rcp);
 }
-inline void RecipeDefaults(recipe_t& r) { memset(&r, 0, sizeof r); r.dirt = r.filt = r.fb = r.chop = r.layer = r.busy = r.wander = 64; }
+inline void RecipeDefaults(recipe_t& r) {   // (SC let in or not stays: it is not the recipe's)
+    uint8_t scon = r.scon; memset(&r, 0, sizeof r); r.dirt = r.filt = r.fb = r.chop = r.layer = r.busy = r.wander = 64; r.scon = scon; }
 
 // ------------------------------------------------------------ the FM-1 ---
 inline int FileIdx(const std::string& name) { for (auto& f : A.files) if (f.name == name) return f.index; return -1; }

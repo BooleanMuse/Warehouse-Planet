@@ -966,6 +966,7 @@ static nstate_t fxst[NCHFX] PLAT_POOL;
 static int16_t fx_tape[NCHFX][NODE_TAPE] PLAT_POOL;
 static volatile uint8_t fx_new[NCHFX];  /* the app put a new circuit there: start it from silence */
 static float fx_env[NCHFX], fx_beat;
+static uint32_t fx_mquiet;              /* the MASTER's circuit: frames of silence in and out (2 s: it rests) */
 static uint32_t fx_rng = 0x1234567u;
 
 void eng_fx_new(int i)
@@ -1323,10 +1324,20 @@ static void render_block(int32_t *lr, uint32_t n, float gain)
                 PADD(2, b0, b1);
             }
             if (fx_heard(FX_MASTER)) {   /* the MASTER's circuit, on the middle; the sides kept */
-                float mid[CTRL], wet[CTRL];
-                for (i = 0; i < m; i++)
+                float mid[CTRL], wet[CTRL], a = 0.0f;
+                for (i = 0; i < m; i++) {
                     wet[i] = mid[i] = 0.5f * (bl[i] + br[i]);
-                fx_run(FX_MASTER, wet, m, 0, 0.0f, 0.0f);
+                    a += fm_fabsf(bl[i]) + fm_fabsf(br[i]);
+                }
+                fx_mquiet = a < 1e-6f ? fx_mquiet + m : 0u;
+                if (fx_mquiet > 88200u)  /* silence in for 2 s, and none of its own tail coming out: it rests */
+                    fx_mquiet = 88201u;
+                else {
+                    fx_run(FX_MASTER, wet, m, 0, 0.0f, 0.0f);
+                    for (i = 0; i < m; i++)
+                        if (fm_fabsf(wet[i]) > 1e-5f)
+                            fx_mquiet = 0u;   /* (its tail still sounding: on) */
+                }
                 for (i = 0; i < m; i++) {
                     bl[i] += wet[i] - mid[i];
                     br[i] += wet[i] - mid[i];

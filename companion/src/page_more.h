@@ -36,6 +36,15 @@ inline void PageRecipes() {
     if (Button({ 626, 482, 188, 44 }, "SEND TO FM-1", ROLE_COL[2]) && Need()) { SaveRecipes(); PutFile("recipes.wrcp", Bytes((uint8_t*)&A.rcp, (uint8_t*)&A.rcp + sizeof A.rcp)); }
     Text("Recipes live in the FM-1's flash: its PRESET dice", 438, 540, 10, C_MUTE);
     Text("use them right away, at every boot.", 438, 554, 10, C_MUTE);
+    if (role_sc_own(r))                  // SuperCollider's boxes: SC's own groups always; a Pd group when let in
+        Text(F("%s is one of SC's own groups: gendy~ maps~ ringz~ ...", ROLE_NAME[r]).c_str(), 438, 590, 10, ROLE_COL[R_STOCH]);
+    else {
+        bool sc = R.scon;
+        if (Toggle({ 438, 576, 376, 40 }, sc ? "SC IN THIS GROUP: ON" : "SC IN THIS GROUP: OFF (PD ONLY)", sc, ROLE_COL[R_STOCH])) {
+            R.scon = sc; ch = true;
+            Say(std::string(ROLE_NAME[r]) + (sc ? ": SuperCollider's boxes let in (send it to the FM-1 too)" : ": Pure Data only"));
+        }
+    }
     Panel({ 836, 112, 428, 270 }, "CHANCES (64 = as built)", c);
     uint8_t* chv[7] = { &R.dirt, &R.filt, &R.fb, &R.chop, &R.layer, &R.busy, &R.wander };
     for (int i = 0; i < 7; i++) {

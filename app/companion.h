@@ -29,6 +29,26 @@ static void rcp_load(void)
         !rcp_upgrade(&g_rcps, (uint32_t)n))   /* (a file of eighteen roles: STOCHASTIC's added, off) */
         __builtin_memset(&g_rcps, 0, sizeof g_rcps);
 }
+/* the recipes written from here (SC let into a group: HOME on MIX), as the computer would write them */
+static uint32_t rcp_crc32(const uint8_t *p, uint32_t n)   /* zlib's CRC-32 */
+{
+    uint32_t c = 0xFFFFFFFFu;
+    while (n--) {
+        int k;
+        c ^= *p++;
+        for (k = 0; k < 8; k++)
+            c = c >> 1 ^ (0xEDB88320u & (0u - (c & 1u)));
+    }
+    return ~c;
+}
+static int rcp_save(void)
+{
+    uint32_t n = sizeof g_rcps;
+    if (plat_file_begin(&RCP_FILE, n) || plat_file_write(&RCP_FILE, 0, &g_rcps, n) ||
+        plat_file_commit(&RCP_FILE, n, rcp_crc32((const uint8_t *)&g_rcps, n)))
+        return -1;
+    return 0;
+}
 static int rcp_count(void)               /* the roles a recipe steers */
 {
     int r, n = 0;

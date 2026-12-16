@@ -175,6 +175,11 @@ static inline float tape_rd(const int16_t *b, uint32_t len, float pos)
     uint32_t r0;
     float fr, a;
     float l = (float)len;
+    if (pos >= 0.0f && pos < l - 1.0f) { /* (most reads: no wrap, the next sample in the tape) */
+        r0 = (uint32_t)pos;
+        a = (float)b[r0];
+        return (a + ((float)b[r0 + 1u] - a) * (pos - (float)r0)) * (1.0f / 8192.0f);
+    }
     if (pos < 0.0f)                      /* (the reads stay within a length or two of the tape: no division) */
         pos += pos < -l ? 2.0f * l : l;
     if (pos >= l)
@@ -1907,7 +1912,7 @@ void nodes_run(const node_t *g, const nctl_t *c, nstate_t *s, int16_t *dl0, int1
                 *w = 0;
             /* what moves slowly, once a block: SHATTER's jump and glide, MELT's drunk walks, filter and bits */
             float sh_ratio = 1.0f, sh_win = 1.0f, sh_iw = 1.0f, ml_wow = 0.0f, ml_loss = 0.0f, ml_cf = 0.0f, ml_q = 1.0f,
-                  ml_iq = 1.0f, ml_dd = 0.0f;
+                  ml_iq = 1.0f, ml_dd = 0.0f, ml_fl = 0.0f, ml_fd = 0.0f;
             if (ty == NT_SHATTER) {      /* e: 0 now (semitones), 1 where to, 2 glide */
                 float rng = c01(IN(1, 0)) * 24.0f, rate = fm_fabsf(IN(2, 0));
                 if (rnd1(&s->rng) < rate * (float)n * ISR) {   /* a jump */
@@ -1936,6 +1941,13 @@ void nodes_run(const node_t *g, const nctl_t *c, nstate_t *s, int16_t *dl0, int1
                 e[0] = fm_clampf(e[0] + rnd2(&s->rng) * 0.011f - e[0] * 0.0006f, -1.0f, 1.0f);
                 e[4] = fm_clampf(e[4] + rnd2(&s->rng) * 0.0057f, 0.0f, 1.0f);
                 ml_dd = (e[0] - e[5]) / (float)n;
+                {                        /* the flutter (7.3 Hz): a sine at the block's two ends, drawn straight between */
+                    float f1 = e[1] + 7.3f * ISR * (float)n;
+                    f1 -= f1 >= 1.0f ? 1.0f : 0.0f;
+                    ml_fl = sin_t(e[1]);
+                    ml_fd = (sin_t(f1) - ml_fl) / (float)n;
+                    e[1] = f1;
+                }
                 cf = 0.05f + 0.9f * (1.0f - ml_loss * 0.85f) * (0.55f + 0.45f * e[4]);
                 ml_cf = cf * cf;
                 ml_q = exp2_q(15.0f - ml_loss * 11.0f);
@@ -2045,9 +2057,7 @@ void nodes_run(const node_t *g, const nctl_t *c, nstate_t *s, int16_t *dl0, int1
                     st[2] -= 1.0f;
                 } else {                 /* MELT: the wow glides through the block, the flutter turns */
                     float d;
-                    e[1] += 7.3f * ISR;
-                    e[1] -= e[1] >= 1.0f ? 1.0f : 0.0f;
-                    d = 260.0f + ml_wow * (220.0f * (e[5] + ml_dd * (float)i) + 30.0f * sin_t(e[1]));
+                    d = 260.0f + ml_wow * (220.0f * (e[5] + ml_dd * (float)i) + 30.0f * (ml_fl + ml_fd * (float)i));
                     d = fm_clampf(d, 8.0f, (float)L - 8.0f);
                     y = tape_rd(b, L, wp - d) * e[2];
                     e[2] += (1.0f - e[2]) * 0.0006f;

@@ -105,6 +105,7 @@ static struct {
     uint8_t page, track, glorow, bslot, sprow;
     uint8_t lforow;                      /* LFO: LFO 1, LFO 2, GRAIN (lfopage.h) */
     uint8_t roll, bpm_follow;            /* GLOBAL STYLE: ROLL ALL (a button on a knob), the tempo follows the style */
+    uint8_t home_arm;                    /* HOME pressed on MIX: SC on / off at its release (unless a key came first) */
     int8_t octave;
     uint8_t dirty, redraw;
     char msg[2][24];
@@ -227,6 +228,7 @@ static void dice(int t)
     sound_apply(t);
     gran_ask(t);                         /* GRANULAR: its neighbour's grains, in a moment (neighbours.h) */
 }
+
 
 /* what a role sends to the SPACE bus, to start with */
 static void role_sends(global_t *g, int t, int role)
@@ -1611,6 +1613,29 @@ static void header(void)
 #include "songbank.h"
 #include "dj.h"
 #include "companion.h"
+
+/* HOME again on MIX: SuperCollider's boxes let into the track's group (a Pd group: BEAT, LEAD, ACID ...), or kept out;
+ * SC's own groups always have them. Kept with the recipes (recipe_t.scon, recipes.wrcp: the app sees it too); the
+ * track rolled at once to hear it */
+static void sc_toggle(int t)
+{
+    int r = proj.role[t];
+    if (role_sc_own(r)) {
+        app_say(ROLE_NAME[r], "SC ALWAYS");
+        return;
+    }
+    if (g_rcps.magic != RCP_MAGIC) {     /* (no recipes yet: a file of none, every one off) */
+        __builtin_memset(&g_rcps, 0, sizeof g_rcps);
+        g_rcps.magic = RCP_MAGIC;
+        g_rcps.size = sizeof g_rcps;
+    }
+    g_rcps.r[r].scon = !g_rcps.r[r].scon;
+    rcp_save();
+    hist_push(t);
+    dice(t);
+    app_say(ROLE_NAME[r], g_rcps.r[r].scon ? "SC ON" : "PD ONLY");
+    ui.redraw = 1;
+}
 static void page_go(uint8_t pg);
 static int32_t accel(int32_t e);
 #include "patchedit.h"
@@ -2121,6 +2146,7 @@ static void input(void)
         uint32_t bit = 1u << k;
         if ((keys & bit) && !(ui.keys & bit) && (btn & (1u << B_HOME)) && !(k & 1u) && k < 2u * NTRACK) {
             track_sleep((int)(k / 2u));  /* HOME + the first four white keys (F G A B): that track sleeps / wakes */
+            ui.home_arm = 0;
             ui.held_note[k] = -1;
         } else if ((keys & bit) && !(ui.keys & bit)) {
             uint32_t v = touch_vel(k);
@@ -2166,7 +2192,12 @@ static void input(void)
                 } else
                     page_go(PG_CIRCUIT);
                 break;
-            case B_HOME: page_go(PG_MIX); break;
+            case B_HOME:                 /* MIX; again (let go): SC let into the track's group, or not */
+                if (ui.page == PG_MIX)
+                    ui.home_arm = 1;
+                else
+                    page_go(PG_MIX);
+                break;
             case B_ENV:                  /* PATCH: the circuit by hand; again: the box held / free; on the FX page's
                                           * circuit rows: that FX circuit by hand */
                 if (ui.page == PG_PATCH)
@@ -2289,6 +2320,11 @@ static void input(void)
             knob_turn((int)k, e);
     if (ui.page == PG_DJ && !(btn & (1u << B_REC)))
         bus_scratch_hold(0);             /* the hand off the record: back to the beat */
+    if (!(btn & (1u << B_HOME)) && (ui.btn & (1u << B_HOME)) && ui.home_arm) {
+        ui.home_arm = 0;
+        if (ui.page == PG_MIX)
+            sc_toggle(ui.track);
+    }
     if (keys != ui.keys || btn != ui.btn)
         ui.redraw = 1;
     ui.keys = keys;
@@ -2393,6 +2429,10 @@ static void mix_tracks(int32_t y)
                 sel ? C_BG : ROLE_C[proj.role[t]]);
         creature_draw(snd[t].p.name, x + 2, y + 15, 1, (int)eng_meter(t));
         tag_draw(snd[t].p.name, x + 22, y + 19, 28, 15);
+        if (role_sc_own(proj.role[t]) || (g_rcps.magic == RCP_MAGIC && g_rcps.r[proj.role[t]].scon)) {
+            cv_rect(x + 37, y + 27, 12, 8, sel ? C_BG : C_PANEL);   /* SC: its group uses SuperCollider's boxes */
+            cv_text(x + 38, y + 27, &FONT_T, "SC", ROLE_C[R_STOCH]);
+        }
         cv_rect(x + 50, y + 4, 6, 28, sel ? C_BG : C_FAINT);
         {
             int32_t h = (int32_t)(proj.level[t] * 28u / 127u);
@@ -3397,7 +3437,28 @@ int app_expect(const char *what, int *got)
         printf("stochsweep: %d of 300 with SC boxes, %d patterns, the dearest %d, boxes seen 0x%x\n", with, pats, dear,
                kinds);
         *got = with >= 240;              /* (four in five, at least) */
-    } else if (!strncmp(what, "made", 4))  /* made0..3: the track's source + 1 (RS_*) */
+    } else if (!strcmp(what, "pdsweep") || !strcmp(what, "colorsweep")) {
+        /* pdsweep: 400 sounds of the Pd groups over the styles (SC kept out): 1 when none has an SC box or a
+         * pattern; colorsweep: 200 of NATURE and GRANULAR: 1 when about half have SC boxes in them */
+        static sound_t sw;
+        static const uint8_t PD[] = {R_BEAT, R_GLITCH, R_LEAD, R_DRONE, R_ACID, R_RAVE, R_KEYS, R_VOX, R_BREAKS,
+                                     R_MELODY, R_DUNGEON, R_80S, R_90S, R_INSTR};
+        int pd = what[0] == 'p', r, j, with = 0, pats = 0, keep = g_style, n = pd ? 400 : 200;
+        for (r = 0; r < n; r++) {
+            int role = pd ? PD[r % (int)sizeof PD] : (r & 1) ? R_NATURE : R_GRANULAR, sc = 0;
+            g_style = (uint8_t)((r / 2) % NSTYLE);
+            gen_sound(&sw, role, 0x5C0DEu + (uint32_t)r * 2654435761u);
+            for (j = 0; j < NNODE; j++)
+                sc += sw.p.node[j].type >= NT_GENDY && sw.p.node[j].type <= NT_LFNOISE;
+            with += sc > 0;
+            pats += (sw.life.flags & LF_PAT) != 0;
+        }
+        g_style = (uint8_t)keep;
+        printf("%s: %d of %d with SC boxes, %d patterns\n", what, with, n, pats);
+        *got = pd ? with == 0 && pats == 0 : with * 100 / n >= 35 && with * 100 / n <= 70;   /* (about half) */
+    } else if (!strcmp(what, "scon"))    /* 1: SC let into the track's group (HOME on MIX) */
+        *got = g_rcps.magic == RCP_MAGIC && g_rcps.r[proj.role[ui.track]].scon;
+    else if (!strncmp(what, "made", 4))  /* made0..3: the track's source + 1 (RS_*) */
         *got = snd[(what[4] - '0') & 3].made;
     else if (!strcmp(what, "dj"))        /* tracks on deck B */
         *got = dj.on ? dj_on_b() : -1;

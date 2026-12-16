@@ -23,6 +23,8 @@ static uint32_t g_u(void)
 static int g_r(int n) { return n > 0 ? (int)(g_u() % (uint32_t)n) : 0; }
 /* a chance looked at without drawing it (0..n-1): the choices added later (phase 11) peek, so a sound rolled before
  * them, from the same seed, comes out the same when they say no (the boot's, the songs' re-rolled from their seeds) */
+static uint8_t g_scok;                  /* this roll may use SC's boxes (role_sc_own, or scon): gen_sound */
+static uint8_t g_scown;                 /* (one of SC's own groups) */
 static int g_peek(int n) { return n > 0 ? (int)(((g_rng * 2654435761u) >> 8) % (uint32_t)n) : 0; }
 static int g_in(int a, int b) { return a + g_r(b - a + 1); }   /* a..b */
 static float g_f(void) { return (float)(g_u() >> 8) * (1.0f / 16777216.0f); }
@@ -244,7 +246,7 @@ static int b_saw(gb_t *b, int bend)
 static int b_chaos(gb_t *b)
 {
     g_cur = b;                           /* (maps~ is a kind: g_kind writes through it) */
-    switch (g_peek(6) == 0 ? 5 + (int)(g_rng >> 31) : g_r(5)) {   /* (the SC two, one in six) */
+    switch (g_scok && g_peek(6) == 0 ? 5 + (int)(g_rng >> 31) : g_r(5)) {   /* (the SC two, one in six) */
     case 5:                              /* maps~: one of five maps, clocked at the note (a tone) or slower (a texture) */
         return g_kind(g_add(b, NT_MAPS, g_p(0.6f) ? SRC_NOTE : 0, g_p(0.6f) ? rv(g_ratio(0) * 2.0f)
                                                                           : hzv(200.0f + g_f() * 5000.0f),
@@ -899,17 +901,65 @@ static const recipe_t *style_recipe(int style, int role)
     return r;
 }
 
+/* SC mixed into a finished circuit (NATURE, GRANULAR): what reaches the OUT goes through one more thing of SC's: a
+ * ringz~ it strikes, a filter wandering on lfnoise~, a chaotic tremolo from maps~, a gendy~ roughness, or a whole
+ * b_sc voice beside it. Built after the OUT (read a block late: nothing heard) */
+static void sc_color(gb_t *b)
+{
+    int j, o = -1, x, y, m, k;
+    for (j = 0; j < b->n; j++)
+        if (b->p->node[j].type == NT_OUT)
+            o = j;
+    if (o < 0 || !room(b, 4))
+        return;
+    g_cur = b;
+    x = b->p->node[o].src[0];
+    if (!x)
+        return;
+    k = g_r(5);
+    switch (k) {
+    case 0:                              /* struck: the sound rings a resonator at the note, half and half */
+        y = g_add(b, NT_RINGZ, x, g_in(10, 40), SRC_NOTE, rv(g_ratio(0)), 0, msv(0.05f + g_f() * 0.6f));
+        y = g_or(g_add(b, NT_MIX, x, 64, y, 64, 0, g_in(40, 90)), x);
+        break;
+    case 1:                              /* a band pass wandering on lfnoise~ curves */
+        m = g_kind(g_add(b, NT_LFNOISE, 0, hzv(0.2f + g_f() * 3.0f), 0, g_in(60, 127), 0, 0), 2);
+        y = g_add(b, NT_PITCH, g_or(m, SRC_LFO1), 64, 0, hzv(400.0f + g_f() * 1500.0f), 0, octv(1.0f + g_f() * 2.0f));
+        y = g_or(g_add(b, NT_VCF, x, 64, g_or(y, 0), y ? 64 : hzv(1200.0f), 0, g_in(40, 100)), x);
+        break;
+    case 2:                              /* a chaotic tremolo: a map, slow, smoothed, on the level */
+        m = g_kind(g_add(b, NT_MAPS, 0, hzv(3.0f + g_f() * 25.0f), 0, g_in(0, 127), 0, g_in(0, 127)), g_r(NMAPS));
+        m = g_or(g_add(b, NT_SLEW, m, 64, 0, msv(0.01f), 0, msv(0.03f)), m);
+        y = g_add(b, NT_ADD, m, g_in(20, 50), 0, 100, 0, 0);
+        y = g_or(g_add(b, NT_MUL, x, 64, g_or(y, 0), 96, 0, 0), x);
+        break;
+    case 3:                              /* roughness: a low gendy~ on the level */
+        m = g_add(b, NT_GENDY, 0, hzv(30.0f + g_f() * 200.0f), 0, g_in(30, 90), 0, g_in(30, 90));
+        y = g_add(b, NT_ADD, m, g_in(15, 40), 0, 100, 0, 0);
+        y = g_or(g_add(b, NT_MUL, x, 64, g_or(y, 0), 96, 0, 0), x);
+        break;
+    default:                             /* a voice of SC's beside it */
+        y = b_sc(b, -1);
+        y = y ? g_or(g_add(b, NT_MIX, x, 64, y, 64, 0, g_in(20, 60)), x) : x;
+        break;
+    }
+    b->p->node[o].src[0] = (uint8_t)y;
+}
+
 /* a recipe's source, in the role's manner; -1: no recipe (the role picks) */
 static int rcp_source(gb_t *b)
 {
     int rs, r = b->role, fs, fv;
-    if (g_rc && (g_rc->sc & 15u)) {      /* SuperCollider's manner, weighed with the sources */
+    /* SuperCollider's manner, in its own groups and where it was let in (a Pd group's scon: weight 5 if its recipe
+     * says none), weighed with the sources; with no recipe, one roll in three (SC's own: one in twenty) */
+    int scw = !g_scok ? 0 : g_rc ? ((g_rc->sc & 15u) ? (int)(g_rc->sc & 15u) : g_scown ? 0 : 5) : -1;
+    if (scw > 0) {
         int i, sum = 0;
         for (i = 0; i < NRS; i++)
             sum += g_rc->src[i] & 15;
-        if (g_peek(sum + (g_rc->sc & 15)) < (int)(g_rc->sc & 15))
+        if (g_peek(sum + scw) < scw)
             return b_sc(b, r == R_GLITCH ? 1 : r == R_DRONE ? 0 : -1);
-    } else if (!g_rc && r != R_BEAT && g_peek(20) == 0)   /* (now and then, where nothing steers the dice) */
+    } else if (scw < 0 && g_peek(g_scown ? 20 : 3) == 0 && (r != R_BEAT || !g_scown))
         return b_sc(b, r == R_GLITCH ? 1 : r == R_DRONE ? 0 : -1);
     rs = g_rc ? g_weigh(g_rc->src, NRS) : -1;
     if (rs >= 0)
@@ -2696,6 +2746,8 @@ static void gen_sound(sound_t *s, int role, uint32_t seed)
             g_rc = &g_force_rc;
         }
         g_made = NRS;
+        g_scown = (uint8_t)role_sc_own(role);
+        g_scok = (uint8_t)(g_scown || (role < NROLE && g_rcps.magic == RCP_MAGIC && g_rcps.r[role].scon));
         chain_default(&s->p);
         if (role == R_NATURE)
             role_nature(&b);
@@ -2708,6 +2760,8 @@ static void gen_sound(sound_t *s, int role, uint32_t seed)
         case R_ACID: role_acid(&b); break;
         default: role_drone(&b); break;
         }
+        if ((role == R_NATURE || role == R_GRANULAR) && g_peek(2) == 0)
+            sc_color(&b);                /* SC mixed in freely: a box of its own on the way out */
         made_finish(&s->p, g_made);
         {                                /* the OUT, if a full graph lost it */
             int j, has = 0;
@@ -2760,8 +2814,7 @@ static void gen_sound(sound_t *s, int role, uint32_t seed)
         nature_life(&s->life, g_nat);
     else if (role >= R_DUNGEON)
         era_life(&s->life, role, base, g_made);
-    if (role != R_STOCH && g_peek(100) < (role == R_MELODY || role == R_EXPER || role == R_MUTABLE ? 25
-                                          : role == R_LEAD || role == R_DUNGEON ? 15 : 0))
+    if ((role == R_EXPER || role == R_MUTABLE) && g_peek(4) == 0)   /* (patterns: SC's groups only) */
         pat_life(&s->life, base == R_DRONE);   /* now and then a pattern elsewhere too */
     if (role == R_MUTABLE) {             /* its ears: the neighbours' loudness opens (or shuts) a filter of its own, and
                                           * ducks it or moves its FX */

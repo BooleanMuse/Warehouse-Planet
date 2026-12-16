@@ -92,7 +92,8 @@ enum { RS_SAMPLE, RS_SLICE, RS_GRAIN, RS_DROP, RS_MODAL, RS_PLUCK, RS_VOICE, RS_
        RS_BLOW,                             /* a reed on a bore (blow~): clarinets, flutes */
        NRS };
 typedef struct {
-    uint8_t on, sc, rsv0[2];             /* sc: SuperCollider's manner (gen.h b_sc), weighed with the sources (0..15) */
+    uint8_t on, sc, scon, rsv0;          /* sc: SuperCollider's manner (gen.h b_sc), weighed with the sources (0..15);
+                                          * scon: SC let into a Pd group (HOME on MIX), whether or not the recipe is on */
     uint8_t src[NRS], rsv1[24 - NRS];    /* 0..15 each */
     uint8_t fx[NFX], rsv2[12 - NFX];     /* 0..15 each; FX_OFF: dry */
     uint8_t dirt, filt, fb, chop, layer; /* the chance of a shaper, a filter, a cable back, ratchets, a second layer */
@@ -113,6 +114,12 @@ typedef struct {
     recipe_t r[NROLE];
 } recipes_t;
 _Static_assert(sizeof(recipe_t) == 48, "a recipe is 48 bytes");
+/* the groups made in SuperCollider's manner (gen.h b_sc, sc_color; the patterns): the others are Pure Data's own and
+ * let SC in only when asked (recipe_t.scon) */
+static inline int role_sc_own(int r)
+{
+    return r == R_EXPER || r == R_MUTABLE || r == R_GRANULAR || r == R_STOCH || r == R_NATURE;
+}
 /* recipes read whole (n bytes into r): an eighteen-role file grown to nineteen (STOCHASTIC's off); 1 when good */
 static inline int rcp_upgrade(recipes_t *r, uint32_t n)
 {

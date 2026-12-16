@@ -18,22 +18,36 @@ SuperCollider user knows what to expect, and in the companion's importer, which 
 
 Costs are NODE_COST units (about host cycles per sample / 2.5), measured with the `nodecosts` query.
 
-## In the dice (app/gen.h)
+## In the dice (app/gen.h): Pd groups and SC groups
 
-- **Mixed in.** `b_chaos` may build `maps~` or `gendy~` (one roll in six); a recipe's `sc` weight (the byte that
-  was `rsv0[0]`) competes with its sources for `b_sc`, the SC builder; with no recipe, a non-BEAT roll takes
-  `b_sc` one time in twenty. EXPERIMENTAL's recipe weighs it 5, MUTABLE's 4.
-- **Its own group.** STOCHASTIC (`R_STOCH`, the nineteenth role) leans on `b_sc` (weight 15, CHAOS 2, MODAL 1;
-  AMBIENT and ORGANIC add MODAL). About 85 % of its sounds carry SC boxes (`stochsweep`).
+Tried on the FM-1, 0.2.0 made the usual groups sound too strange, so 0.2.1 splits them:
+
+- **Pd groups** (BEAT, GLITCH, LEAD, DRONE, ACID, RAVE, KEYS, VOX, BREAKS, MELODY, DUNGEON, 80S, 90S,
+  INSTRUMENTS): Pure Data only, no SC box and no pattern (`pdsweep`: 0 of 400). Their sources roll exactly as
+  in 0.1.1, since the SC choices only peek at the dice (`g_peek`).
+- **SC groups** (`role_sc_own`): EXPERIMENTAL, MUTABLE, GRANULAR, STOCHASTIC, NATURE.
+  - STOCHASTIC leans on `b_sc` (weight 15, CHAOS 2, MODAL 1); about 85 % of its sounds carry SC boxes.
+  - EXPERIMENTAL and MUTABLE weigh `b_sc` 5 and 4 with their sources; `b_chaos` may build `maps~` / `gendy~`.
+  - NATURE and GRANULAR mix it in freely: half the rolls get `sc_color` on the way out (a struck `ringz~`, a
+    band pass wandering on `lfnoise~`, a `maps~` tremolo, `gendy~` roughness, or a `b_sc` voice beside it),
+    built after the OUT and read a block late (`colorsweep`: about half).
+- **SC let into a Pd group**: `recipe_t.scon` (HOME again on MIX, released with no key between; the app's
+  RECIPES "SC IN THIS GROUP"). Kept in recipes.wrcp (the FM-1 writes it itself: `rcp_save`). Then the recipe's
+  `sc` weight counts (5 if it says none), or one roll in three with no recipe. Patterns stay out.
 - `b_sc` has eight circuits: a breathing gendy tone, a slow gendy ringing a `ringz~`, dust or a map striking
   `ringz~`, a gate struck `ringz~` with a falling pitch, `blip~` with harmonics moved by `lfnoise~`, `formant~`
   with its formant on `lfnoise~` curves, a map at audio rate, a sine drifting on `lfnoise~` into a fold.
-- **Old sounds stay the same.** The new choices look at the dice (`g_peek`) without drawing them, so when they
-  say no, a seed rolls exactly what it rolled before (the boot's sounds, a song re-rolled from its seeds).
+
+## CPU (0.2.1)
+
+The FX circuits cost more than the voices while playing. The tape reader has a no-wrap fast path, `melt~`'s
+flutter is a sine per block drawn straight between, and the MASTER's circuit rests after 2 s of silence in and
+out (the tracks' already did). Host, 10 s of PLAY: 767 -> 687 Mcyc; stopped: 47 -> 28. NODE_COST is left as it
+was (a little over now), so the dice roll the same FX.
 
 ## Patterns (Pbind's way)
 
-STOCHASTIC always, and MELODY / EXPERIMENTAL / MUTABLE (25 %) and LEAD / DUNGEON (15 %) sometimes, get a
+STOCHASTIC always, and EXPERIMENTAL / MUTABLE (25 %) sometimes, get a
 pattern life (`pat_life`): durations from a weighted list, rests, accents, slides, and notes from one of
 XRAND, SHUF, BROWN, WRAND or SERIES. `LF_PAT` in `life_t.flags` marks it, bits 2..4 hold the operator and bits
 5..7 how much it moves. The stored life is the pattern's first pass; each time the pattern comes round,
