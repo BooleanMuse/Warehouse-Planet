@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WAREHOUSE-PLANET: WAREHOUSE PLANET</title>
+<meta name="description" content="WAREHOUSE PLANET for WAREHOUSE-PLANET, a firmware for the M-VAVE FM-1.">
+<style>
+/* paper and ink: warm white paper, ink-blue type, vermilion for what is played, mustard for asides; a shade of the
+   paper for code and callouts (CTL-1's; a firmware may restyle its site) */
+:root {
+  --paper: #fbf8f1; --sheet: #efe9dc; --rule: #ddd4c2; --ink: #1e2b5a; --muted: #5d6585;
+  --hot: #e5482e; --hot-t: #f8d3c9; --cool: #d9a21b; --cool-t: #f5e4b8;
+  --hot-ink: #c23a22;                                 /* the vermilion as text: 4.5:1 on the paper */
+  color-scheme: light;
+}
+body {
+  background: var(--paper); color: var(--ink); margin: 0;
+  font: 400 17px/1.6 "Helvetica Neue", Helvetica, Arial, sans-serif;
+  padding-inline: 16px; padding-block: 32px 64px;
+}
+main { max-width: 46rem; margin: 0 auto; }
+.page > .site { max-width: 46rem; margin-inline: auto; }
+main:focus { outline: none; }
+h1, h2, h3 { font-family: inherit; text-wrap: balance; line-height: 1.2; }
+h1 { font-size: 2.2rem; font-weight: 700; margin: 0 0 .4rem; letter-spacing: .02em; }
+h2 { font-size: 1.3rem; font-weight: 700; margin: 3rem 0 .8rem; padding-top: .8rem; border-top: 2px solid var(--ink); }
+h2 .num { color: var(--hot); margin-right: .5em; font-variant-numeric: tabular-nums; }
+h3 { font-size: 1.1rem; font-weight: 700; margin: 2rem 0 .5rem; }
+p, li { max-width: 65ch; }
+p { margin: 0 0 1rem; }
+ul, ol { padding-left: 1.3rem; margin: 0 0 1rem; }
+li { margin: .2rem 0; }
+li::marker { color: var(--hot); }
+strong { font-weight: 700; }
+a { color: var(--ink); text-decoration-color: var(--hot); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+a:hover { background: var(--hot-t); }
+:focus-visible { outline: 3px solid var(--hot-ink); outline-offset: 2px; }
+.skip { position: absolute; left: 16px; top: -100px; background: var(--ink); color: var(--paper); padding: 8px 14px; border-radius: 0 0 6px 6px; z-index: 1; }
+.skip:focus { top: 0; }
+code, pre { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .86em; }
+code { background: var(--sheet); padding: .08em .35em; border-radius: 3px; }
+pre { background: var(--sheet); border-radius: 6px; padding: 14px 16px; overflow-x: auto; line-height: 1.45; margin: 0 0 1.2rem; }
+pre code { background: none; padding: 0; font-size: inherit; }
+hr { display: none; }
+.table { overflow-x: auto; margin: 0 0 1.3rem; }
+table { border-collapse: collapse; width: 100%; font-size: .95rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; vertical-align: top; padding: .45rem .7rem .45rem 0; border-bottom: 1px solid var(--rule); }
+th { font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: .78rem; color: var(--muted); border-bottom: 2px solid var(--ink); }
+td:first-child { white-space: nowrap; }
+.lede { margin-bottom: 1.6rem; }
+.status { background: var(--sheet); border-radius: 6px; padding: 12px 16px; }
+.status p { margin: 0; }
+.site { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem 1.2rem; margin: 0 0 1.6rem; padding-bottom: .5rem; border-bottom: 2px solid var(--ink); }
+.site .home { font-size: 1.1rem; font-weight: 700; letter-spacing: .04em; color: var(--ink); text-decoration: none; }
+.site .home:hover { color: var(--hot-ink); background: none; }
+.site nav { margin-left: auto; display: flex; flex-wrap: wrap; gap: .2rem 1rem; font-size: .92rem; }
+.site nav a { color: var(--ink); text-underline-offset: 3px; }
+.site nav a[aria-current] { text-decoration: none; color: var(--hot-ink); }
+a.home { color: inherit; text-decoration: none; }
+a.home:hover { background: none; color: var(--hot-ink); }
+main > a.home { display: inline-block; font-size: .9rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 .4rem; }
+.callout { border-left: 4px solid var(--cool); background: var(--cool-t); padding: 10px 16px; margin: 0 0 1.2rem; max-width: 65ch; border-radius: 0 6px 6px 0; }
+.callout p { margin: 0; }
+details { background: var(--sheet); border-radius: 6px; padding: 0 16px; margin: 0 0 1.2rem; }
+details > summary { cursor: pointer; padding: 10px 0; }
+details[open] > summary { margin-bottom: .4rem; }
+details > :last-child { margin-bottom: 1rem; }
+.swatch { display: inline-block; width: .7em; height: .7em; margin-right: .4em; vertical-align: .02em; }
+nav.contents ol { columns: 2 14rem; column-gap: 2rem; padding-left: 1.3rem; }
+.figs { display: flex; flex-wrap: wrap; gap: 20px; margin: .4rem 0 1.6rem; }
+figure { margin: 0; flex: 0 1 auto; }
+figure img { display: block; max-width: 100%; height: auto; }
+figure.shot img { width: 300px; image-rendering: pixelated; border-radius: 4px; box-shadow: 0 0 0 1px var(--rule); }
+figure.wide { flex-basis: 100%; }
+figure.wide img { width: 100%; }
+figcaption { color: var(--muted); font-size: .88rem; margin-top: .4rem; max-width: 300px; }
+figure.wide figcaption { max-width: none; }
+nav.contents li { break-inside: avoid; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+<style>
+/* WAREHOUSE PLANET's flyer look over fm1-base's manual, installer and emulator (app/tools/publish_site.sh adds it):
+   one paper colour, black ink, the hand lettering for headings. */
+@font-face { font-family: "Warehouser"; src: url("../fonts/warehouser.ttf") format("truetype"); font-display: swap; }
+:root, :root:not([data-theme="light"]), :root[data-theme="dark"], :root[data-theme="light"] {
+  --paper: #c9a2f4; --sheet: #b88fe8; --rule: #17111f; --ink: #17111f; --muted: #2c2238;
+  --hot: #17111f; --hot-t: #b88fe8; --hot-ink: #17111f; --cool: #17111f; --cool-t: #b88fe8;
+  --bg: #c9a2f4; --fg: #17111f; --dim: #2c2238; --accent: #17111f; --on-accent: #c9a2f4; --bad: #8a0a2a; --focus: #17111f;
+  --ground: #c9a2f4; --card: #b88fe8; --teal: #17111f;
+  color-scheme: light;
+}
+html { background: #c9a2f4; }
+body { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),
+                  repeating-linear-gradient(180deg, transparent 0 7px, rgba(23,17,31,.035) 7px 8px), #c9a2f4 !important;
+       color: #17111f !important; }
+h1, h2, h3, .site .home, main > a.home, header h1 { font-family: "Warehouser", "Arial Black", Impact, sans-serif !important;
+       font-weight: 400 !important; letter-spacing: .02em; }
+h1 { font-size: 2.6rem; } h2 { font-size: 2rem; border-top: 4px solid #17111f !important; }
+a { color: #17111f !important; }
+a:hover { background: #17111f !important; color: #c9a2f4 !important; }
+button { font-family: "Warehouser", "Arial Black", Impact, sans-serif !important; font-size: 1.25em !important;
+         border-radius: 0 !important; border: 3px solid #17111f !important; background: #17111f !important; color: #c9a2f4 !important; }
+button:hover { background: #c9a2f4 !important; color: #17111f !important; }
+figure.shot img, .figs img { border: 4px solid #17111f; box-shadow: none !important; border-radius: 0 !important; }
+</style>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<div class="page">
+<main id="content" tabindex="-1">
+<a class="home" href="../">WAREHOUSE-PLANET</a>
+<h1>WAREHOUSE PLANET</h1>
+<p>WAREHOUSE PLANET turns the M-VAVE FM-1 into a toy for inventing sounds. It has no presets: every time you switch it on, each of its four tracks gets a brand-new circuit, built by the machine in the manner of Pure Data. You roll the dice, mutate, breed, bend and edit those circuits until you find sounds nobody has heard. Every sound is a creature: instead of a name the screen shows a small being that dances with the sound, and a graffiti tag that is its signature.</p>
+<p>This page is the short manual. The full one, with every page and every object, is a PDF in <a href="https://github.com/BooleanMuse/Warehouse-Planet/raw/main/manual/WarehousePlanet_Manual_en.pdf">English</a> and <a href="https://github.com/BooleanMuse/Warehouse-Planet/raw/main/manual/WarehousePlanet_Manual_es.pdf">Spanish</a>.</p>
+<div class="figs"><figure class="shot"><img src="img/m03-mix.png" alt="The MIX page: four tracks, each with its group, its creature and its level" loading="lazy"><figcaption>MIX</figcaption></figure></div>
+<hr>
+<nav class="contents" aria-label="Contents"><h2 id="contents">Contents</h2>
+<ol><li><a href="#s1">Install</a></li><li><a href="#s2">The panel</a></li><li><a href="#s3">Tracks and their groups</a></li><li><a href="#s4">Exploring a sound</a></li><li><a href="#s5">Editing the circuit</a></li><li><a href="#s6">Saving</a></li><li><a href="#s7">The companion app</a></li></ol>
+</nav>
+<hr>
+<h2 id="s1"><span class="num">1</span>Install</h2>
+<p>Open the <a href="../install/">installer</a> in Chrome or Edge with the FM-1 connected by USB and press Install. The browser asks once to allow MIDI, so allow it, and don't unplug the cable while it writes. To go back to M-VAVE's firmware, use the installer's last section. If you like to keep a copy of everything first, back up the whole flash with M-Flasher before installing.</p>
+<p>At power-on you see the intro: touch any key or turn any knob to start. Settings save themselves after 3 seconds; sounds don't: they are gone at power-off unless you keep them in the BANK or in a song.</p>
+<div class="figs"><figure class="shot"><img src="img/m00-intro.png" alt="The intro at power-on" loading="lazy"><figcaption>The intro</figcaption></figure></div>
+<hr>
+<h2 id="s2"><span class="num">2</span>The panel</h2>
+<p>The buttons open pages, the big knobs (SELECT, ALGO, PRESET) pick and change, and K1–K4 set what the screen shows.</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: The panel (Control, What it does)"><table><thead><tr><th>Control</th><th>What it does</th></tr></thead><tbody><tr><td>EDIT</td><td>CIRCUIT: the track's sound as a Pd patch</td></tr><tr><td>HOME</td><td>MIX: the four tracks, their group, level, pan, life and vary</td></tr><tr><td>ENV</td><td>PATCH: edit the circuit box by box; again: hold / free the box</td></tr><tr><td>ARP</td><td>EVOLVE: four children of the sound; again: keep the one heard and breed on</td></tr><tr><td>FX</td><td>SPACE: echo, cloud and the track's own effect</td></tr><tr><td>GLO</td><td>GLOBAL: PAULA, MASTER, HARMONY, SYNC, STYLE and VIDEO</td></tr><tr><td>SAVE</td><td>BANK (32 sounds); on the bank: keep it here</td></tr><tr><td>SEQ</td><td>SONG; again: SONGS (the song bank); again: DJ</td></tr><tr><td>PLAY</td><td>The four tracks play by themselves; again: stop</td></tr><tr><td>REC</td><td>Stopped: RESAMPLE. Playing: record what you play</td></tr><tr><td>LFO</td><td>The sound's two LFOs, its grains, RESAMPLE and MOTION</td></tr><tr><td>SEL</td><td>The next track</td></tr><tr><td>PRESET</td><td>Right: dice (a new sound). Left: the sound before</td></tr><tr><td>ALGO</td><td>Right: mutate (faster, more change). Left: undo</td></tr><tr><td>Keys</td><td>Play the chosen track; pressure bends the sound</td></tr><tr><td>HOME + white keys 1–4</td><td>Put track 1–4 to sleep / wake it</td></tr></tbody></table></div>
+<hr>
+<h2 id="s3"><span class="num">3</span>Tracks and their groups</h2>
+<p>Each track belongs to a group that guides the dice. On MIX turn ALGO to change the chosen track's group.</p>
+<p>BEAT, GLITCH, LEAD, DRONE, ACID, RAVE, KEYS, VOX, BREAKS, EXPERIMENTAL (every key plays its own variant of the circuit), MELODY, NATURE, GRANULAR, MUTABLE (it listens to and breeds with its neighbours), DUNGEON, 80S, 90S and INSTRUMENTS (guitars, bass, sax, flute, clarinet, trumpet, violin, cello, piano, marimba, harp, organ).</p>
+<hr>
+<h2 id="s4"><span class="num">4</span>Exploring a sound</h2>
+<p>Press EDIT. PRESET rolls the dice, ALGO mutates, K1–K4 bend hidden points of the circuit. Press ARP for four children of the sound, from CLOSE to WILD, and keep breeding the one you like.</p>
+<hr>
+<h2 id="s5"><span class="num">5</span>Editing the circuit</h2>
+<div class="figs"><figure class="shot"><img src="img/m06-patch.png" alt="PATCH: a chosen box and its panel" loading="lazy"><figcaption>PATCH</figcaption></figure></div>
+<p>Press ENV. A sound has up to 24 boxes from 98 objects (Pure Data vanilla's names where they exist). SELECT picks a box, ALGO changes its object, PRESET its variant, K1–K3 its inlets and K4 the cable into the last inlet you turned. Every box you edit is held: held boxes survive the dice, the mutations and the EXPERIMENTAL variants, so you build part of a sound by hand and let the machine invent the rest around it.</p>
+<hr>
+<h2 id="s6"><span class="num">6</span>Saving</h2>
+<p>SAVE opens the BANK; SAVE again keeps the sound. SEQ opens SONG: generative songs, kept in an 8-song bank.</p>
+<hr>
+<h2 id="s7"><span class="num">7</span>The companion app</h2>
+<p>The companion app for Windows and Android (in the source, <code>companion/</code>) plays the same sounds, shows the circuit as real Pure Data boxes, imports <code>.pd</code> patches, and keeps the FM-1's sounds, recipes, songs, samples and characters as files over USB.</p>
+</main>
+</div>
+</body>
+</html>
