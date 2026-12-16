@@ -137,7 +137,7 @@ static const uint16_t ROLE_C[NROLE] = {RGB(120, 255, 80), RGB(255, 70, 170), RGB
                                        RGB(255, 140, 30), RGB(255, 80, 60), RGB(255, 170, 220), RGB(180, 140, 255),
                                        RGB(200, 255, 210), RGB(255, 255, 255), RGB(100, 255, 190),
                                        RGB(150, 210, 90), RGB(200, 120, 255), RGB(255, 120, 120), RGB(150, 120, 200),
-                                       RGB(255, 90, 220), RGB(90, 255, 255), RGB(230, 170, 90)};
+                                       RGB(255, 90, 220), RGB(90, 255, 255), RGB(230, 170, 90), RGB(255, 200, 150)};
 #include "amiga.h"
 #define FONT_B FONT_WB                   /* the bold words in the desktop's own letters */
 
@@ -231,8 +231,8 @@ static void dice(int t)
 /* what a role sends to the SPACE bus, to start with */
 static void role_sends(global_t *g, int t, int role)
 {
-    static const uint8_t E[NROLE] = {0, 50, 45, 30, 40, 40, 45, 55, 12, 55, 50, 40, 45, 45, 50, 45, 35, 40},
-                         S[NROLE] = {12, 35, 50, 95, 20, 45, 55, 60, 18, 70, 50, 80, 70, 55, 95, 45, 40, 60};
+    static const uint8_t E[NROLE] = {0, 50, 45, 30, 40, 40, 45, 55, 12, 55, 50, 40, 45, 45, 50, 45, 35, 40, 50},
+                         S[NROLE] = {12, 35, 50, 95, 20, 45, 55, 60, 18, 70, 50, 80, 70, 55, 95, 45, 40, 60, 75};
     g->send_echo[t] = E[role % NROLE];
     g->send_space[t] = S[role % NROLE];
 }
@@ -593,6 +593,8 @@ static void run_step(int t)
     if (i == 0 && run_new[t]) {          /* a new sound: its life, from the top */
         r->l = run_next[t];
         run_new[t] = 0;
+    } else if (i == 0 && (snd[t].life.flags & LF_PAT)) {   /* a pattern: its random part drawn anew each time round */
+        pat_pass(l, &snd[t].life, six_n / (uint32_t)(div * steps), snd[t].seed);
     } else if (i == 0 && seq_p(proj.vary[t])) {   /* VARY: a step flipped or a note moved */
         int k = (int)(seq_u() % (uint32_t)steps);
         if (seq_u() & 1u)
@@ -3135,12 +3137,12 @@ int app_expect(const char *what, int *got)
             for (b = 0; b < 600; b++) {  /* 0.43 s */
                 c.gate = (b / 40) & 1 ? 0.0f : 1.0f;
                 c.env1 = 0.7f;
-                for (i = 0; i < NODE_BLOCK; i++) {
+                for (i = 0; i < (int)NODE_BLOCK; i++) {
                     x = x * 1664525u + 1013904223u;
                     ib[i] = ((float)(int32_t)x * (1.0f / 2147483648.0f)) * 0.5f * (b & 32 ? 1.0f : 0.3f);
                 }
                 nodes_run(f.node, &c, &ns, 0, 0, ob, NODE_BLOCK);
-                for (i = 0; i < NODE_BLOCK; i++) {
+                for (i = 0; i < (int)NODE_BLOCK; i++) {
                     uint32_t u;
                     float a = ob[i] < 0.0f ? -ob[i] : ob[i];
                     __builtin_memcpy(&u, &ob[i], 4);
@@ -3366,6 +3368,35 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "rolemade")) {   /* 1: the track's source is one of its newer group's own */
         const recipe_t *r = role_recipe(snd[ui.track].role);
         *got = r && snd[ui.track].made && r->src[snd[ui.track].made - 1] > 0;
+    } else if (!strcmp(what, "scn")) {   /* the SuperCollider-manner boxes in the track's sound */
+        int j;
+        *got = 0;
+        for (j = 0; j < NNODE; j++)
+            *got += snd[ui.track].p.node[j].type >= NT_GENDY && snd[ui.track].p.node[j].type <= NT_LFNOISE;
+    } else if (!strcmp(what, "pat"))     /* 1: the track's life is a pattern (Pbind's way) */
+        *got = (snd[ui.track].life.flags & LF_PAT) != 0;
+    else if (!strcmp(what, "stochsweep")) {   /* 300 STOCHASTIC sounds over the styles: those with no SC box, printed
+                                               * with the patterns and the dearest; 0..100: the share with SC boxes */
+        static sound_t sw;
+        int r, j, with = 0, pats = 0, dear = 0, keep = g_style, kinds = 0;
+        for (r = 0; r < 300; r++) {
+            int n = 0;
+            g_style = (uint8_t)(r % NSTYLE);
+            gen_sound(&sw, R_STOCH, 0xABCD1u + (uint32_t)r * 2654435761u);
+            for (j = 0; j < NNODE; j++)
+                if (sw.p.node[j].type >= NT_GENDY && sw.p.node[j].type <= NT_LFNOISE) {
+                    n++;
+                    kinds |= 1 << (sw.p.node[j].type - NT_GENDY);
+                }
+            with += n > 0;
+            pats += (sw.life.flags & LF_PAT) != 0;
+            if (graph_cost(sw.p.node) > dear)
+                dear = graph_cost(sw.p.node);
+        }
+        g_style = (uint8_t)keep;
+        printf("stochsweep: %d of 300 with SC boxes, %d patterns, the dearest %d, boxes seen 0x%x\n", with, pats, dear,
+               kinds);
+        *got = with >= 240;              /* (four in five, at least) */
     } else if (!strncmp(what, "made", 4))  /* made0..3: the track's source + 1 (RS_*) */
         *got = snd[(what[4] - '0') & 3].made;
     else if (!strcmp(what, "dj"))        /* tracks on deck B */

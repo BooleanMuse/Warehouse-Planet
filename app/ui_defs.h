@@ -109,7 +109,8 @@ static const char *const NODE_NAME[NNT] = {"-", "SINE", "SAW", "PULSE", "PHASOR"
     "SUB", "DIV", "MIN", "MAX", "CLIP", "POW", "EXP", "LOG", "SQRT", "COS", "SIG", "DBAMP", "MOD", "SAMPH", "RPOLE",
     "RZERO", "BIQUAD", "BOB", "SLOP", "CPOLE", "APASS", "VD", "LINE", "VLINE", "THRESH", "ENVF", "BONK", "METRO",
     "RANDOM", "DRUNK", "TDEL", "SPIGOT", "TABRD", "TABOSC", "SHIFT", "TRACK", "FEXPR", "FTOM", "SELECT", "MOSES",
-    "PAF", "FSHIFT", "BLOW", "PSHIFT", "HENON", "REVERSE", "SHATTER", "GLITCH", "MELT"};
+    "PAF", "FSHIFT", "BLOW", "PSHIFT", "HENON", "REVERSE", "SHATTER", "GLITCH", "MELT",
+    "GENDY", "MAPS", "RINGZ", "BLIP", "FORMANT", "LFNOISE"};
 static const char *const NODE_IN[NNT][3] = {
     {0, 0, 0}, {"FREQ", "PM", "FDBK"}, {"FREQ", "TRI", 0}, {"FREQ", "WIDTH", 0}, {"FREQ", 0, 0}, {"COLOR", 0, 0},
     {"RATE", 0, 0}, {"IN", "CLOCK", 0}, {"CLOCK", "CHAOS", 0}, {"SPEED", "RHO", "AXIS"}, {"CLOCK", "FORMULA", "TWIST"},
@@ -131,7 +132,19 @@ static const char *const NODE_IN[NNT][3] = {
     {"X", "A", "B"}, {"HZ", 0, 0}, {"IN", "VALUE", "WIDTH"}, {"IN", "SPLIT", 0},
     {"FREQ", "CENTRE", "BW"}, {"IN", "SHIFT", "DIR"}, {"FREQ", "BREATH", "TONE"}, {"IN", "SHIFT", "WINDOW"},
     {"CLOCK", "A", "B"}, {"IN", "LENGTH", "CHANCE"}, {"IN", "RANGE", "RATE"}, {"IN", "CHANCE", "SIZE"},
-    {"IN", "WOW", "LOSS"}};
+    {"IN", "WOW", "LOSS"}, {"FREQ", "AMP", "TIME"}, {"CLOCK", "A", "B"}, {"IN", "FREQ", "DECAY"},
+    {"FREQ", "HARMS", ""}, {"FREQ", "FORMNT", "WIDTH"}, {"FREQ", "DEPTH", ""}};
+/* a box's kind (node_t.rsv) by name: biquad~'s filter, fexpr~'s formula, maps~'s map, lfnoise~'s joins */
+static const char *kind_name(int t, int k)
+{
+    static const char *const BQ[NBIQ] = {"LOW PASS", "HIGH PASS", "BAND PASS", "NOTCH", "PEAK", "ALL PASS"},
+                      *const MP[NMAPS] = {"LATOOCARFIAN", "STANDARD", "GINGERBREAD", "CUSP", "CRACKLE"},
+                      *const LF[NLFN] = {"STEPS", "LINES", "CURVES"};
+    static const char *const FX[NFEXPR] = {"FORMULA 1", "FORMULA 2", "FORMULA 3", "FORMULA 4", "FORMULA 5",
+                                           "FORMULA 6", "FORMULA 7", "FORMULA 8"};
+    return t == NT_BIQUAD ? BQ[k % NBIQ] : t == NT_FEXPR ? FX[k % NFEXPR] : t == NT_MAPS ? MP[k % NMAPS]
+         : t == NT_LFNOISE ? LF[k % NLFN] : "";
+}
 static const char *const NSRC_NAME[NSRC - SRC_NOTE] = {"NOTE", "GATE", "VEL", "PRESS", "RAND", "M1", "M2", "M3",
                                                         "M4", "LFO1", "LFO2", "ENV1", "ENV2", "IN~"};
 /* how an inlet's knob reads, open or with a cable in */

@@ -45,7 +45,7 @@ expect petype 17
 turn PRESET 1
 expect petype 17
 turn ALGO -46
-expect petype 59
+expect petype 65
 turn PRESET 1
 key 12 down 100
 wait 300

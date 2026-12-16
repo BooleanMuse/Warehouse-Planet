@@ -21,9 +21,13 @@
  * of a neighbour track's sound, rendered on each roll (app.c gran_roll); MUTABLE: hears its neighbours (the matrix's
  * NEAR) and every 8 bars breeds with one of them (gen.h gen_cross); DUNGEON, 80S, 90S: their eras' sounds and figures */
 enum { R_BEAT, R_GLITCH, R_LEAD, R_DRONE, R_ACID, R_RAVE, R_KEYS, R_VOX, R_BREAKS, R_EXPER, R_MELODY,
-       R_NATURE, R_GRANULAR, R_MUTABLE, R_DUNGEON, R_80S, R_90S, R_INSTR, NROLE };
+       R_NATURE, R_GRANULAR, R_MUTABLE, R_DUNGEON, R_80S, R_90S, R_INSTR,
+       R_STOCH,                          /* STOCHASTIC: SuperCollider's manner: gendy~, maps~, ringz~, blip~, formant~,
+                                          * and a life that is a pattern (Pbind's way: gen.h pat_life) */
+       NROLE };
 static const char *const ROLE_NAME[NROLE] = {"BEAT", "GLITCH", "LEAD", "DRONE", "ACID", "RAVE", "KEYS", "VOX", "BREAKS", "EXPERIMENTAL", "MELODY",
-                                            "NATURE", "GRANULAR", "MUTABLE", "DUNGEON", "80S", "90S", "INSTRUMENTS"};
+                                            "NATURE", "GRANULAR", "MUTABLE", "DUNGEON", "80S", "90S", "INSTRUMENTS",
+                                            "STOCHASTIC"};
 
 /* a bend point: a byte of the circuit, moved by a knob */
 #define NBEND 3
@@ -48,6 +52,8 @@ typedef struct {
     uint16_t slide, up;                  /* a step that glides into the next (held over, legato); an octave up */
 } life_t;
 #define LF_TONAL 1u
+#define LF_PAT 2u                        /* a pattern (gen.h pat_life): each time round its random part is drawn anew
+                                          * (pat_pass); flags bits 2..4 how (PV_*), 5..7 how much */
 
 /* the song's modes (HARMONY): a degree is a step of the mode; past its end, an octave up */
 #define NMODE 8
@@ -86,14 +92,16 @@ enum { RS_SAMPLE, RS_SLICE, RS_GRAIN, RS_DROP, RS_MODAL, RS_PLUCK, RS_VOICE, RS_
        RS_BLOW,                             /* a reed on a bore (blow~): clarinets, flutes */
        NRS };
 typedef struct {
-    uint8_t on, rsv0[3];
+    uint8_t on, sc, rsv0[2];             /* sc: SuperCollider's manner (gen.h b_sc), weighed with the sources (0..15) */
     uint8_t src[NRS], rsv1[24 - NRS];    /* 0..15 each */
     uint8_t fx[NFX], rsv2[12 - NFX];     /* 0..15 each; FX_OFF: dry */
     uint8_t dirt, filt, fb, chop, layer; /* the chance of a shaper, a filter, a cable back, ratchets, a second layer */
     uint8_t busy, wander;                /* its life: steps that fire (64 as built), how far notes move (64 as built) */
     uint8_t rsv3;
 } recipe_t;
-#define RCP_MAGIC 0x37435257u            /* "WRC7": eighteen roles (an older file, its size differs, is refused) */
+#define RCP_MAGIC 0x38435257u            /* "WRC8": nineteen roles (rcp_upgrade takes a "WRC7" file of eighteen) */
+#define RCP_MAGIC7 0x37435257u
+#define RCP_SIZE7 (8u + 18u * 48u)
 
 /* STYLES: the dice leaning one way (gen.h style_rc: a recipe a role, and the lives that go with them). EXPERIMENTAL
  * is the dice as built, leaning nowhere. */
@@ -105,3 +113,17 @@ typedef struct {
     recipe_t r[NROLE];
 } recipes_t;
 _Static_assert(sizeof(recipe_t) == 48, "a recipe is 48 bytes");
+/* recipes read whole (n bytes into r): an eighteen-role file grown to nineteen (STOCHASTIC's off); 1 when good */
+static inline int rcp_upgrade(recipes_t *r, uint32_t n)
+{
+    if (n == RCP_SIZE7 && r->magic == RCP_MAGIC7) {
+        unsigned k;
+        uint8_t *b = (uint8_t *)&r->r[18];
+        for (k = 0; k < sizeof(recipe_t) * (NROLE - 18); k++)
+            b[k] = 0;
+        r->magic = RCP_MAGIC;
+        r->size = sizeof *r;
+        return 1;
+    }
+    return n == sizeof *r && r->magic == RCP_MAGIC && r->size == sizeof *r;
+}

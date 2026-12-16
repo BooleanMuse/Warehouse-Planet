@@ -21,6 +21,9 @@ static uint32_t g_u(void)
     return g_rng;
 }
 static int g_r(int n) { return n > 0 ? (int)(g_u() % (uint32_t)n) : 0; }
+/* a chance looked at without drawing it (0..n-1): the choices added later (phase 11) peek, so a sound rolled before
+ * them, from the same seed, comes out the same when they say no (the boot's, the songs' re-rolled from their seeds) */
+static int g_peek(int n) { return n > 0 ? (int)(((g_rng * 2654435761u) >> 8) % (uint32_t)n) : 0; }
 static int g_in(int a, int b) { return a + g_r(b - a + 1); }   /* a..b */
 static float g_f(void) { return (float)(g_u() >> 8) * (1.0f / 16777216.0f); }
 static int g_p(float p) { return g_f() < p; }
@@ -240,7 +243,13 @@ static int b_saw(gb_t *b, int bend)
 }
 static int b_chaos(gb_t *b)
 {
-    switch (g_r(5)) {
+    g_cur = b;                           /* (maps~ is a kind: g_kind writes through it) */
+    switch (g_peek(6) == 0 ? 5 + (int)(g_rng >> 31) : g_r(5)) {   /* (the SC two, one in six) */
+    case 5:                              /* maps~: one of five maps, clocked at the note (a tone) or slower (a texture) */
+        return g_kind(g_add(b, NT_MAPS, g_p(0.6f) ? SRC_NOTE : 0, g_p(0.6f) ? rv(g_ratio(0) * 2.0f)
+                                                                          : hzv(200.0f + g_f() * 5000.0f),
+                            0, g_in(0, 127), 0, g_in(0, 127)), g_r(NMAPS));
+    case 6: return g_add(b, NT_GENDY, SRC_NOTE, rv(g_ratio(0)), 0, g_in(20, 110), 0, g_in(10, 100));
     case 4: return g_add(b, NT_HENON, SRC_NOTE, rv(g_ratio(0) * 2.0f), 0, g_in(40, 127), 0, g_in(0, 127));
     case 0: return g_add(b, NT_BYTE, SRC_NOTE, rv((float)(2 << g_r(3))), 0, g_in(0, 127), 0, g_in(0, 127));
     case 1: return g_add(b, NT_LOGIS, SRC_NOTE, rv(g_ratio(0) * 2.0f), 0, g_in(85, 127), 0, 0);
@@ -595,6 +604,55 @@ static int b_blow(gb_t *b, int bend)
     }
     return g_add(b, NT_BLOW, fs, fv, br, br == SRC_ENV1 ? g_in(56, 72) : 64, 0, g_in(0, 127));
 }
+/* SC: SuperCollider's manner (our own boxes from its ideas): dynamic stochastic synthesis, chaos struck or ringing,
+ * band-limited pulses and formant grains moved by smooth random, the role leaning the pick (a hit for BEAT) */
+static int b_sc(gb_t *b, int bend)
+{
+    int fs, fv, x, m, r = b->role, k;
+    g_cur = b;
+    k = r == R_BEAT ? (g_p(0.6f) ? 3 : 2) : r == R_GLITCH ? 2 + g_r(2) * 4 : g_r(8);
+    switch (k) {
+    case 0:                              /* gendy~ at the note: a living, wandering tone */
+        g_freq(b, g_ratio(0), bend, &fs, &fv);
+        x = g_add(b, NT_GENDY, fs, fv, 0, g_in(15, 90), 0, g_in(5, 70));
+        return g_or(g_add(b, NT_LOP, x, 64, 0, hzv(1500.0f + g_f() * 6000.0f), 0, 0), x);
+    case 1:                              /* a slow gendy~ as a cloud, rung at the note by ringz~ */
+        x = g_add(b, NT_GENDY, 0, hzv(20.0f + g_f() * 300.0f), 0, g_in(60, 127), 0, g_in(60, 127));
+        return g_or(g_add(b, NT_RINGZ, x, g_in(20, 50), SRC_NOTE, rv(g_ratio(0)), 0, msv(0.05f + g_f() * 0.5f)), x);
+    case 2: {                            /* a map's ticks struck into a ringing resonance */
+        int ck = g_p(0.5f) ? g_add(b, NT_DUST, 0, hzv(2.0f + g_f() * 30.0f), 0, 0, 0, 0)
+                           : g_kind(g_add(b, NT_MAPS, 0, hzv(4.0f + g_f() * 40.0f), 0, g_in(0, 127), 0, g_in(0, 127)),
+                                    g_r(NMAPS));
+        g_freq(b, g_ratio(g_p(0.3f)), -1, &fs, &fv);
+        return g_or(g_add(b, NT_RINGZ, ck, 64, fs, fv, 0, msv(0.04f + g_f() * 0.8f)), ck);
+    }
+    case 3: {                            /* a hit: the gate's click rung, its pitch falling a little */
+        int dc = g_add(b, NT_DECAY, SRC_GATE, 64, 0, msv(0.002f + g_f() * 0.01f), 0, 0);
+        m = g_add(b, NT_DECAY, SRC_GATE, 64, 0, msv(0.03f + g_f() * 0.2f), 0, 0);
+        fs = g_add(b, NT_PITCH, m, 64, SRC_NOTE, rv(g_ratio(0)), 0, octv(0.3f + g_f() * 1.5f));
+        return g_or(g_add(b, NT_RINGZ, dc, 127, g_or(fs, SRC_NOTE), fs ? 64 : rv(1.0f), 0, msv(0.05f + g_f() * 0.4f)), dc);
+    }
+    case 4:                              /* blip~: its harmonics opened and closed by lfnoise~ */
+        g_freq(b, g_ratio(0), bend, &fs, &fv);
+        m = g_kind(g_add(b, NT_LFNOISE, 0, hzv(0.3f + g_f() * 6.0f), 0, g_in(40, 127), 0, 0), 1 + g_r(2));
+        x = g_add(b, NT_ADD, g_or(m, SRC_LFO1), g_in(30, 64), 0, g_in(50, 100), 0, 0);
+        return g_add(b, NT_BLIP, fs, fv, g_or(x, 0), x ? 64 : g_in(20, 110), 0, 0);
+    case 5:                              /* formant~: a voice whose vowel wanders (lfnoise~ curves on the formant) */
+        g_freq(b, g_ratio(0), bend, &fs, &fv);
+        m = g_kind(g_add(b, NT_LFNOISE, 0, hzv(0.2f + g_f() * 3.0f), 0, g_in(60, 127), 0, 0), 2);
+        x = g_add(b, NT_PITCH, g_or(m, SRC_LFO2), 64, 0, hzv(500.0f + g_f() * 900.0f), 0, octv(1.0f + g_f() * 1.5f));
+        return g_add(b, NT_FORMANT, fs, fv, g_or(x, 0), x ? 64 : hzv(900.0f), 0, hzv(300.0f + g_f() * 1500.0f));
+    case 6:                              /* a map at audio rate, the note its clock: a chaotic tone, darkened */
+        x = g_kind(g_add(b, NT_MAPS, SRC_NOTE, rv(g_ratio(0) * (g_p(0.5f) ? 1.0f : 2.0f)), 0, g_in(0, 127), 0,
+                         g_in(0, 127)), g_r(NMAPS));
+        return g_or(g_add(b, NT_LOP, x, 64, 0, hzv(800.0f + g_f() * 5000.0f), 0, 0), x);
+    default:                             /* a sine that drifts like an old oscillator (lfnoise~ lines on its pitch) */
+        m = g_kind(g_add(b, NT_LFNOISE, 0, hzv(0.5f + g_f() * 8.0f), 0, g_in(5, 40), 0, 0), 1);
+        x = g_add(b, NT_PITCH, g_or(m, 0), 64, SRC_NOTE, rv(g_ratio(0)), 0, octv(0.1f + g_f() * 0.4f));
+        x = g_add(b, NT_SINE, g_or(x, SRC_NOTE), x ? 64 : rv(1.0f), 0, 0, 0, g_in(0, 60));
+        return g_or(g_add(b, NT_FOLD, x, 64, 0, g_in(0, 50), 0, g_in(54, 74)), x);
+    }
+}
 /* Pd's movers after a sound: freqshift~ (slow: a barber pole; fast: metal, a ring) or pitchshift~ (an octave or a
  * fifth over or under, or a hair: a shimmer, a detune), mixed in */
 static int p_pd(gb_t *b, int x, int slow)
@@ -676,7 +734,7 @@ static void made_finish(patch_t *p, int made)
 static int role_base(int role)
 {
     static const uint8_t B[NROLE] = {R_BEAT, R_GLITCH, R_LEAD, R_DRONE, R_ACID, R_LEAD, R_LEAD, R_GLITCH, R_BEAT, R_LEAD, R_LEAD,
-                                         R_DRONE, R_DRONE, R_LEAD, R_DRONE, R_LEAD, R_LEAD, R_LEAD};
+                                         R_DRONE, R_DRONE, R_LEAD, R_DRONE, R_LEAD, R_LEAD, R_LEAD, R_LEAD};
     return B[(unsigned)role % NROLE];
 }
 /* a newer group's own sources and FX (weights, so every roll still picks among several), changed a little by the
@@ -715,6 +773,7 @@ static const recipe_t *role_recipe(int role)
         S_(FM, 8); S_(CHAOS, 7); S_(NOISE, 5); S_(WTBL, 5); S_(STRING, 4); S_(MODAL, 4); S_(SAW, 3); S_(GRAIN, 3);
         S_(PLUCK, 2); S_(VOICE, 2); S_(SAMPLE, 1);
         S_(TABLE, 5); S_(EARS, 6); S_(MATH, 6); S_(BLOW, 3);
+        r->sc = 5;
         F_(ECHO, 6); F_(CODEC, 4); F_(RING, 4); F_(COMB, 3); F_(STUTTER, 3); F_(PHASER, 2); F_(OFF, 3); F_(DECIM, 2);
         r->dirt = 75; r->filt = 75; r->fb = 70; r->chop = 55; r->wander = 100;
         break;
@@ -741,6 +800,7 @@ static const recipe_t *role_recipe(int role)
         S_(FM, 5); S_(WTBL, 5); S_(SAW, 4); S_(VOICE, 4); S_(MODAL, 3); S_(STRING, 3); S_(CHAOS, 3); S_(GRAIN, 3);
         S_(PLUCK, 3); S_(SAMPLE, 2);
         S_(TABLE, 3); S_(EARS, 4); S_(MATH, 3); S_(BLOW, 2);
+        r->sc = 4;
         F_(ECHO, 5); F_(PHASER, 4); F_(COMB, 3); F_(CHORUS, 3); F_(DECIM, 2); F_(RING, 2); F_(OFF, 3);
         r->dirt = 50; r->filt = 90; r->fb = 50; r->chop = 25; r->layer = 40;
         break;
@@ -760,6 +820,13 @@ static const recipe_t *role_recipe(int role)
         F_(ECHO, 6); F_(CHORUS, 5); F_(PHASER, 2); F_(OFF, 4); F_(CODEC, 1);
         r->dirt = 30; r->filt = 60; r->fb = 15; r->chop = 15; r->layer = 40;
         if (g_style == ST_JUNGLE) S_(BREAK, 10), S_(REESE, 8);
+        break;
+    case R_STOCH:                        /* STOCHASTIC: SuperCollider's manner first, chaos and rung things after */
+        r->sc = 15;
+        S_(CHAOS, 2); S_(MODAL, 1);
+        F_(ECHO, 6); F_(COMB, 3); F_(RING, 3); F_(OFF, 3); F_(PHASER, 2); F_(DECIM, 2);
+        r->dirt = 40; r->filt = 60; r->fb = 55; r->chop = 10; r->layer = 45; r->wander = 90;
+        if (g_style == ST_AMBIENT || g_style == ST_ORGANIC) S_(MODAL, 3);
         break;
     case R_INSTR:                        /* (its circuits are its own, role_instr: these for its FX) */
         S_(PLUCK, 6); S_(BLOW, 6); S_(PIANO, 4); S_(MODAL, 3); S_(STRING, 3);
@@ -835,7 +902,16 @@ static const recipe_t *style_recipe(int style, int role)
 /* a recipe's source, in the role's manner; -1: no recipe (the role picks) */
 static int rcp_source(gb_t *b)
 {
-    int rs = g_rc ? g_weigh(g_rc->src, NRS) : -1, r = b->role, fs, fv;
+    int rs, r = b->role, fs, fv;
+    if (g_rc && (g_rc->sc & 15u)) {      /* SuperCollider's manner, weighed with the sources */
+        int i, sum = 0;
+        for (i = 0; i < NRS; i++)
+            sum += g_rc->src[i] & 15;
+        if (g_peek(sum + (g_rc->sc & 15)) < (int)(g_rc->sc & 15))
+            return b_sc(b, r == R_GLITCH ? 1 : r == R_DRONE ? 0 : -1);
+    } else if (!g_rc && r != R_BEAT && g_peek(20) == 0)   /* (now and then, where nothing steers the dice) */
+        return b_sc(b, r == R_GLITCH ? 1 : r == R_DRONE ? 0 : -1);
+    rs = g_rc ? g_weigh(g_rc->src, NRS) : -1;
     if (rs >= 0)
         g_made = (uint8_t)rs;
     static const uint32_t SK[NROLE] = {1u << SK_HIT, 1u << SK_HIT | 1u << SK_TEXTURE, 1u << SK_TONE,
@@ -845,7 +921,7 @@ static int rcp_source(gb_t *b)
                                        1u << SK_TEXTURE | 1u << SK_TONE, 1u << SK_TEXTURE | 1u << SK_TONE,
                                        1u << SK_TONE | 1u << SK_TEXTURE | 1u << SK_HIT, 1u << SK_TONE | 1u << SK_TEXTURE,
                                        1u << SK_TONE | 1u << SK_HIT, 1u << SK_TONE | 1u << SK_HIT | 1u << SK_LOOP,
-                                       1u << SK_TONE};
+                                       1u << SK_TONE, 1u << SK_TONE | 1u << SK_TEXTURE};
     int bend = r == R_GLITCH ? 1 : r == R_DRONE ? 0 : -1;
     switch (rs) {
     case RS_SAMPLE: return b_samp(b, SK[r]);
@@ -1312,7 +1388,8 @@ static void g_name(char *d, int role)
 {
     static const char C[] = "BDGKLMNPRSTVZXJ";
     static const char V[] = "AEIOUY";
-    static const char *const END[NROLE] = {"K", "X", "N", "M", "Z", "V", "P", "Y", "B", "Q", "L", "W", "G", "U", "D", "O", "J", "R"};
+    static const char *const END[NROLE] = {"K", "X", "N", "M", "Z", "V", "P", "Y", "B", "Q", "L", "W", "G", "U", "D", "O", "J", "R",
+                                           "S"};
     int i = 0, s, ns = g_in(2, 3);
     for (s = 0; s < ns && i < 5; s++) {
         d[i++] = C[g_r(15)];
@@ -1722,6 +1799,159 @@ static void melody_life(life_t *l)
 }
 
 /* a recipe's life: more or fewer steps that fire, notes nearer or farther */
+/* ------------------------------------------------------------- patterns --- */
+/* PATTERNS, Pbind's way (SuperCollider): a life whose notes come from a Pseq of little patterns (a number, Prand,
+ * Pxrand, Pseries, Pbrown, Pshuf), its rhythm from Pwrand over lengths, its accents from a Pseq; and each time round
+ * (app.c run_step) pat_pass draws its random part anew from the kept life: Pxrand swaps notes, Pshuf reorders them,
+ * Pbrown walks them, Pwrand moves the rhythm, Pseries climbs a step a time round. */
+enum { PV_XRAND, PV_SHUF, PV_BROWN, PV_WRAND, PV_SERIES, NPV };
+enum { PI_NUM, PI_RAND, PI_XRAND, PI_SERIES, PI_BROWN, PI_SHUF, NPI };
+typedef struct { uint8_t kind, n, at; int8_t v[4], last, cur; } pitem_t;
+static int pat_next(pitem_t *it, int ni, int *ci)
+{
+    pitem_t *p = &it[*ci];
+    int v, len = p->kind == PI_SERIES || p->kind == PI_BROWN || p->kind == PI_SHUF ? p->n : 1;
+    switch (p->kind) {
+    case PI_RAND: v = p->v[g_r(p->n)]; break;
+    case PI_XRAND:
+        v = p->v[g_r(p->n)];
+        if (v == p->last)
+            v = p->v[(g_r(p->n - 1) + 1 + (int)(v == p->v[0] ? 0 : 1)) % p->n];
+        break;
+    case PI_SERIES: v = p->v[0] + p->v[1] * p->at; break;
+    case PI_BROWN:
+        if (!p->at)
+            p->cur = p->v[0];
+        else
+            p->cur = (int8_t)g_clamp(p->cur + g_in(-p->v[2], p->v[2]), p->v[0] - 3, p->v[0] + 4);
+        v = p->cur;
+        break;
+    case PI_SHUF:
+        if (!p->at) {                    /* a new order each time through */
+            int a = g_r(p->n), c = g_r(p->n);
+            int8_t t = p->v[a];
+            p->v[a] = p->v[c];
+            p->v[c] = t;
+        }
+        v = p->v[p->at % 4];
+        break;
+    default: v = p->v[0]; break;
+    }
+    p->last = (int8_t)v;
+    if (++p->at >= len) {
+        p->at = 0;
+        *ci = (*ci + 1) % ni;
+    }
+    return g_clamp(v, -7, 14);
+}
+static void pat_life(life_t *l, int low)
+{
+    static const uint8_t DW[3][4] = {{9, 4, 1, 2}, {5, 6, 2, 3}, {2, 5, 3, 6}};   /* Pwrand over 1, 2, 3, 4 steps */
+    pitem_t it[4];
+    int ni = g_in(2, 4), i, k, ci = 0, p, ev = 0, busy = g_r(3), acc = g_in(2, 4), rest = g_in(0, 20);
+    int home = g_p(0.5f) ? 0 : g_in(0, 4);
+    __builtin_memset(it, 0, sizeof it);
+    for (i = 0; i < ni; i++) {           /* the Pseq: each item its own little pattern */
+        pitem_t *q = &it[i];
+        q->kind = (uint8_t)(i == 0 && g_p(0.5f) ? PI_NUM : g_r(NPI));
+        q->n = (uint8_t)g_in(2, 4);
+        for (k = 0; k < 4; k++)
+            q->v[k] = (int8_t)(home + g_in(-3, 5));
+        if (q->kind == PI_SERIES) {
+            q->v[0] = (int8_t)(home + g_in(-2, 2));
+            q->v[1] = (int8_t)(g_p(0.5f) ? 1 : g_p(0.5f) ? -1 : 2);
+        } else if (q->kind == PI_BROWN)
+            q->v[2] = (int8_t)g_in(1, 2);
+        else if (q->kind == PI_NUM)
+            q->v[0] = (int8_t)home;
+        q->last = 99;
+    }
+    __builtin_memset(l, 0, sizeof *l);
+    l->steps = (uint8_t)(g_p(0.8f) ? 16 : g_p(0.5f) ? 12 : 14);
+    l->div = (uint8_t)(low ? 2 : g_p(0.6f) ? 1 : 2);
+    l->prob = 127;
+    l->root = (uint8_t)(low ? 48 : g_p(0.5f) ? 60 : 72);
+    l->len = (uint8_t)(low ? g_in(20, 48) : g_in(6, 16));
+    for (p = 0; p < l->steps;) {         /* the durations: Pwrand; now and then a rest (Rest()) */
+        int d = 1 + g_weigh(DW[low ? 2 : busy], 4);
+        if (p == 0 || g_r(100) >= rest) {
+            l->trig |= (uint16_t)(1u << p);
+            l->note[p] = (int8_t)pat_next(it, ni, &ci);
+            if (ev % acc == 0)           /* the accents: a Pseq of one loud, then quiet ones */
+                l->acc |= (uint16_t)(1u << p);
+            if (d >= 3 && g_p(0.3f))
+                l->slide |= (uint16_t)(1u << p);
+            ev++;
+        }
+        for (k = 1; k < d && p + k < LIFE_MAX; k++)
+            l->note[p + k] = l->note[p];
+        p += d;
+    }
+    l->flags = (uint8_t)(LF_TONAL | LF_PAT | (uint8_t)g_r(NPV) << 2 | (uint8_t)g_in(1, 6) << 5);
+}
+/* a time round of a pattern: r made from the kept life L, its random part drawn anew (its own dice: this runs with the
+ * sound, apart from the dice the buttons roll). pass: how many times round */
+static void pat_pass(life_t *r, const life_t *L, uint32_t pass, uint32_t seed)
+{
+    uint32_t x = (seed ^ pass * 0x9E3779B9u) | 1u;
+    int op = L->flags >> 2 & 7u, amt = L->flags >> 5 & 7u, n = L->steps ? L->steps : 16, i, w = 0, last = -1;
+    int8_t nt[LIFE_MAX];
+    int on[LIFE_MAX], m = 0;
+#define PR(k) (x ^= x << 13, x ^= x >> 17, x ^= x << 5, (int)(x % (uint32_t)(k)))
+    *r = *L;
+    for (i = 0; i < n && i < LIFE_MAX; i++)
+        if (L->trig >> i & 1u) {
+            on[m] = i;
+            nt[m++] = L->note[i];
+        }
+    if (m < 2)
+        return;
+    switch (op) {
+    case PV_XRAND:                       /* some notes swapped for another of the pattern's */
+        for (i = 0; i < m; i++)
+            if (PR(8) < amt) {
+                int8_t v = nt[PR(m)];
+                r->note[on[i]] = v != L->note[on[i]] ? v : nt[(i + 1) % m];
+            }
+        break;
+    case PV_SHUF:                        /* the notes in another order */
+        for (i = 0; i < amt; i++) {
+            int a = PR(m), b = PR(m);
+            int8_t t = r->note[on[a]];
+            r->note[on[a]] = r->note[on[b]];
+            r->note[on[b]] = t;
+        }
+        break;
+    case PV_BROWN:                       /* a walk under the notes, a degree at a time */
+        for (i = 0; i < m; i++) {
+            w = g_clamp(w + PR(3) - 1, -amt, amt);
+            r->note[on[i]] = (int8_t)g_clamp(L->note[on[i]] + w, -7, 14);
+        }
+        break;
+    case PV_WRAND:                       /* the rhythm moved: notes left out, others in */
+        for (i = 1; i < n && i < LIFE_MAX; i++) {
+            if ((L->trig >> i & 1u) && PR(14) < amt)
+                r->trig &= (uint16_t)~(1u << i);
+            else if (!(L->trig >> i & 1u) && PR(18) < amt) {
+                r->trig |= (uint16_t)(1u << i);
+                r->note[i] = (int8_t)(last >= 0 ? r->note[last] : nt[0]);
+            }
+            if (r->trig >> i & 1u)
+                last = i;
+        }
+        r->acc &= r->trig;
+        r->slide &= r->trig;
+        break;
+    default: {                           /* Pseries: up a step each time round, back after a few */
+        int up = (int)(pass % (uint32_t)(amt + 1));
+        for (i = 0; i < LIFE_MAX; i++)
+            r->note[i] = (int8_t)g_clamp(L->note[i] + up, -7, 14);
+        break;
+    }
+    }
+#undef PR
+}
+
 static void rcp_life(life_t *l)
 {
     int i, n = l->steps ? l->steps : 16;
@@ -1856,7 +2086,7 @@ static void made_life(life_t *l, int role, int made)
 /* DUNGEON, 80S, 90S: their eras' figures, after the source's own life (a break keeps its sixteen, a piano its riff) */
 static int era_base(int role, uint32_t seed)   /* DUNGEON: a pad (DRONE's manner) or a slow tune (LEAD's) */
 {
-    return role == R_DUNGEON ? ((seed >> 9) & 1u ? R_DRONE : R_LEAD) : role_base(role);
+    return role == R_DUNGEON || role == R_STOCH ? ((seed >> 9) & 1u ? R_DRONE : R_LEAD) : role_base(role);
 }
 static void era_life(life_t *l, int role, int base, int made)
 {
@@ -2520,7 +2750,9 @@ static void gen_sound(sound_t *s, int role, uint32_t seed)
     gen_life(&s->life, base);
     rcp_life(&s->life);
     made_life(&s->life, base, g_made);
-    if (role == R_MELODY)                /* its own melody, whatever the source's own life would be */
+    if (role == R_STOCH)                 /* a pattern, Pbind's way: its random part drawn anew each time round */
+        pat_life(&s->life, base == R_DRONE);
+    else if (role == R_MELODY)           /* its own melody, whatever the source's own life would be */
         melody_life(&s->life);
     else if (role == R_INSTR)
         instr_life(&s->life, g_inst);
@@ -2528,6 +2760,9 @@ static void gen_sound(sound_t *s, int role, uint32_t seed)
         nature_life(&s->life, g_nat);
     else if (role >= R_DUNGEON)
         era_life(&s->life, role, base, g_made);
+    if (role != R_STOCH && g_peek(100) < (role == R_MELODY || role == R_EXPER || role == R_MUTABLE ? 25
+                                          : role == R_LEAD || role == R_DUNGEON ? 15 : 0))
+        pat_life(&s->life, base == R_DRONE);   /* now and then a pattern elsewhere too */
     if (role == R_MUTABLE) {             /* its ears: the neighbours' loudness opens (or shuts) a filter of its own, and
                                           * ducks it or moves its FX */
         mod_t *m;

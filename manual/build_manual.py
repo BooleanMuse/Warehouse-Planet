@@ -135,6 +135,8 @@ def sections():
  ['<b>DUNGEON</b>', t('Dungeon synth: coros oscuros, cuerdas, arpas, flautas de 8 bits y campanas, con quintas abiertas; o un pad de un acorde por compás, o una melodía lenta.', 'Dungeon synth: dark choirs, strings, harps, 8-bit flutes and bells, with open fifths; either a pad, a chord a bar, or a slow tune.')],
  ['<b>80S</b>', t('Synthpop e italo (campanas FM, polysynths, bajo de octavas en semicorcheas, arpegios) y electro (bombos 808 que caen, robots, stabs sincopados).', 'Synthpop and italo (FM bells, polysynths, sixteenth octave bass, arpeggios) and electro (falling 808 booms, robots, syncopated stabs).')],
  ['<b>90S</b>', t('Eurodance y trance (saws, stabs de piano, bajo a contratiempo o rodando), jungle y trip-hop (breaks cortados, sub reese, notas lentas con espacio).', 'Eurodance and trance (saws, piano stabs, offbeat or rolling bass), jungle and trip-hop (chopped breaks, reese sub, slow notes with room).')],
+ ['<b>STOCHASTIC</b>', t('Sonidos a la manera de SuperCollider (página “Ideas de SuperCollider”): ondas que se rehacen solas, caos, resonadores que suenan con polvo, y <b>un patrón</b> en vez de un ritmo fijo: duraciones, notas y silencios que se sortean de nuevo en cada vuelta, como un <code>Pbind</code>.',
+  'Sounds in SuperCollider\'s manner (the “SuperCollider ideas” page): waves that redraw themselves, chaos, resonators rung by dust, and <b>a pattern</b> instead of a fixed rhythm: durations, notes and rests drawn anew each time round, like a <code>Pbind</code>.')],
  ['<b>INSTRUMENTS</b>', t('Instrumentos reales simulados, cada uno con su propio circuito: <b>guitarra</b>, <b>guitarra eléctrica</b>, <b>bajo</b>, <b>sax</b>, <b>flauta</b>, <b>clarinete</b>, <b>trompeta</b>, <b>violín</b>, <b>chelo</b>, <b>piano</b>, <b>marimba</b> (o vibráfono), <b>arpa</b> y <b>órgano</b>. El sonido lleva el nombre del instrumento y toca una melodía en la tonalidad de HARMONY, en su registro (el bajo abajo, la flauta arriba); los de soplo y arco sostienen las notas con vibrato.',
   'Real instruments, simulated, each its own circuit: <b>guitar</b>, <b>electric guitar</b>, <b>bass</b>, <b>sax</b>, <b>flute</b>, <b>clarinet</b>, <b>trumpet</b>, <b>violin</b>, <b>cello</b>, <b>piano</b>, <b>marimba</b> (or vibes), <b>harp</b> and <b>organ</b>. The sound is named after the instrument and plays a melody in HARMONY\'s key, in its own range (the bass low, the flute high); the blown and bowed ones hold their notes with vibrato.')],
 ])}
@@ -219,8 +221,8 @@ def sections():
 ''')
 
     sec('Los objetos', 'The objects', f'''
-<p>{t('88 objetos en total. Los nombres son los de Pure Data vanilla cuando existen; los objetos de control (<code>metro</code>, <code>random</code>…) corren a velocidad de señal: un “bang” es un pulso que sube.',
-'88 objects in all. The names are Pure Data vanilla\'s where they exist; the control objects (<code>metro</code>, <code>random</code>…) run at signal rate: a “bang” is a rising pulse.')}</p>
+<p>{t('98 objetos en total. Los nombres son los de Pure Data vanilla cuando existen; los objetos de control (<code>metro</code>, <code>random</code>…) corren a velocidad de señal: un “bang” es un pulso que sube.',
+'98 objects in all. The names are Pure Data vanilla\'s where they exist; the control objects (<code>metro</code>, <code>random</code>…) run at signal rate: a “bang” is a rising pulse.')}</p>
 {table([t('Familia', 'Family'), t('Objetos', 'Objects')], [
  [t('Fuentes', 'Sources'), '<code>osc~ saw~ pulse~ phasor~ noise~ dust~ lorenz~ logis~ bytebeat~ wtbl~ super~ organ~ piano~ vox~ sig~ cos~ paf~ henon~</code>'],
  [t('Físicos y samples', 'Physical and samples'), '<code>pluck~ blow~ modal~ vowel~ tabplay~ slice~ grain~ break~ tabread4~ tabosc4~</code>'],
@@ -229,6 +231,8 @@ def sections():
  [t('Retardo y desplazadores', 'Delay and shifters'), '<code>delread~ vd~ lrshift~ pitchshift~ freqshift~</code>'],
  [t('Envolventes y análisis', 'Envelopes and analysis'), '<code>adsr~ decay~ slew~ line~ vline~ env~ threshold~ bonk~ sigmund~ sah~ samphold~ &gt;~ count~</code>'],
  [t('Control', 'Control'), '<code>metro random drunk delay spigot select moses</code>'],
+ [t('A la manera de SuperCollider', 'In SuperCollider\'s manner'), '<code>gendy~ maps~ ringz~ blip~ formant~ lfnoise~</code>'],
+ [t('Cinta (circuitos FX)', 'Tape (FX circuits)'), '<code>reverse~ shatter~ glitch~ melt~</code>'],
  [t('Fórmulas', 'Formulas'), t('<code>fexpr~</code> con 8 fórmulas recursivas (TWO POLES, SINE LOOP, HOT LOOP, TIMES LOOP, SMOOTH, PEAK, FOLD, SQUARE MAP).', '<code>fexpr~</code> with 8 recursive formulas (TWO POLES, SINE LOOP, HOT LOOP, TIMES LOOP, SMOOTH, PEAK, FOLD, SQUARE MAP).')],
 ])}
 <p>{t('<code>biquad~</code> tiene seis tipos: LOW PASS, HIGH PASS, BAND PASS, NOTCH, PEAK, ALL PASS.', '<code>biquad~</code> has six types: LOW PASS, HIGH PASS, BAND PASS, NOTCH, PEAK, ALL PASS.')}</p>
@@ -260,6 +264,32 @@ def sections():
 <li>{t('<b>CLOUD</b>: reverb de nube; FREEZE la congela.', '<b>CLOUD</b>: cloud reverb; FREEZE freezes it.')}</li>
 <li>{t('<b>INSERT</b> y <b>MASTER FX</b>: el circuito FX de la pista y el del master (abajo).', '<b>INSERT</b> and <b>MASTER FX</b>: the track\'s FX circuit and the master\'s (below).')}</li>
 </ul>
+''')
+
+    # ------------------------------------------------------------------ fx circuits
+    sec('Ideas de SuperCollider', 'SuperCollider ideas', f'''
+<p>{t('SuperCollider no puede correr dentro del FM-1, pero algunas de sus mejores ideas sí, escritas de nuevo como cajas propias del FM-1. Sirven para sonidos que <b>no se repiten igual</b>: cada nota, cada vuelta, un poco distinta.',
+'SuperCollider cannot run inside the FM-1, but some of its best ideas can, written anew as the FM-1\'s own boxes. They are for sounds that <b>never come out quite the same</b>: each note, each time round, a little different.')}</p>
+{table([t('Objeto', 'Object'), t('Qué hace', 'What it does')], [
+ ['<code>gendy~</code>', t('Síntesis estocástica (la idea de Xenakis): una onda de seis puntos que caminan al azar en altura y en tiempo. Poco movimiento es un tono que respira; mucho, un rugido. FREQ, AMP, TIME.', 'Stochastic synthesis (Xenakis\' idea): a wave of six points that wander at random in height and in time. A little wandering is a breathing tone; a lot, a roar. FREQ, AMP, TIME.')],
+ ['<code>maps~</code>', t('Cinco mapas caóticos que dan un paso en cada tic de su reloj: LATOOCARFIAN, STANDARD, GINGERBREAD, CUSP y CRACKLE. Lento es una voz de control loca; a velocidad de audio, ruido con forma. CLOCK, A, B.', 'Five chaotic maps that step at each tick of their clock: LATOOCARFIAN, STANDARD, GINGERBREAD, CUSP and CRACKLE. Slow, a crazy control voice; at audio rate, shaped noise. CLOCK, A, B.')],
+ ['<code>ringz~</code>', t('Un resonador que suena cuando algo lo golpea: con <code>dust~</code> son gotas, campanas de vidrio, madera. IN, FREQ, DECAY.', 'A resonator that rings when something strikes it: with <code>dust~</code>, drops, glass bells, wood. IN, FREQ, DECAY.')],
+ ['<code>blip~</code>', t('Pulsos con un número exacto de armónicos (sin aliasing): de un seno a un zumbido brillante. FREQ, HARMS.', 'Pulses with an exact number of harmonics (no aliasing): from a sine to a bright buzz. FREQ, HARMS.')],
+ ['<code>formant~</code>', t('Un grano de seno en el formante, uno por periodo de la nota: vocales y voces de tubo. FREQ, FORMNT, WIDTH.', 'A sine grain at the formant, one each period of the note: vowels and tube voices. FREQ, FORMNT, WIDTH.')],
+ ['<code>lfnoise~</code>', t('Azar lento: STEPS (escalones), LINES (rampas) o CURVES (suave). Para que todo se mueva solo sin un LFO que se repite. FREQ, DEPTH.', 'Slow randomness: STEPS, LINES or CURVES (smooth). To make things move by themselves without a repeating LFO. FREQ, DEPTH.')],
+])}
+{shot('shots/m23-stochastic.png', 'Un sonido STOCHASTIC: su circuito con cajas a la manera de SuperCollider.', 'A STOCHASTIC sound: its circuit with boxes in SuperCollider\'s manner.')}
+<p>{t('<b>En los dados.</b> Estas cajas salen mezcladas en otros grupos (CAOS puede traer <code>maps~</code> o <code>gendy~</code>; EXPERIMENTAL, MUTABLE y los grupos tonales a veces traen un circuito SC) y tienen su propio grupo, <b>STOCHASTIC</b>. En la app, RECIPES tiene un control <b>SC</b> para cuánto los quiere cada grupo.',
+'<b>In the dice.</b> These boxes come mixed into other groups (CHAOS may bring <code>maps~</code> or <code>gendy~</code>; EXPERIMENTAL, MUTABLE and the tonal groups sometimes bring an SC circuit) and have their own group, <b>STOCHASTIC</b>. In the app, RECIPES has an <b>SC</b> control for how much each group wants them.')}</p>
+<p>{t('<b>Patrones.</b> STOCHASTIC, y a veces MELODY, LEAD, DUNGEON, EXPERIMENTAL y MUTABLE, tocan un <b>patrón</b> como el <code>Pbind</code> de SuperCollider: las duraciones salen de una lista con pesos, las notas de una serie, un orden barajado, un paseo o un azar que no repite, y cada vez que el patrón vuelve al principio se sortea otra vez. El sonido guarda el patrón; lo que cambia es cada vuelta.',
+'<b>Patterns.</b> STOCHASTIC, and sometimes MELODY, LEAD, DUNGEON, EXPERIMENTAL and MUTABLE, play a <b>pattern</b> like SuperCollider\'s <code>Pbind</code>: durations come from a weighted list, notes from a series, a shuffle, a walk or a random that never repeats, and each time the pattern comes round it is drawn again. The sound keeps the pattern; what changes is each time round.')}</p>
+<p>{t('<b>Código SC en la app.</b> En PATCH, OPEN .PD/.SCD abre un archivo <code>.scd</code>, y PASTE SC lee el código copiado: un <code>SynthDef</code>, un <code>{{ }}.play</code> o un <code>Ndef</code>. Las UGens que el FM-1 tiene (SinOsc, Saw, Pulse, WhiteNoise, Dust, Impulse, LFNoise0/1/2, Gendy1, LatoocarfianN, StandardN, GbmanN, CuspN, Crackle, HenonN, Blip, Formant, Ringz, RLPF, LPF, HPF, BPF, MoogFF, CombN, DelayN, FreqShift, PitchShift, Pluck, Decay, Lag, Latch) se vuelven cajas, con <code>mul</code>, <code>add</code>, <code>.range</code> y <code>.tanh</code>. <code>freq</code> es la nota, <code>amp</code> la velocidad, <code>gate</code> la compuerta; <code>Env.perc</code> vuelve percusiva la envolvente. Lo que no tiene se nombra en la barra de estado.',
+'<b>SC code in the app.</b> On PATCH, OPEN .PD/.SCD opens a <code>.scd</code> file, and PASTE SC reads code you copied: a <code>SynthDef</code>, a <code>{{ }}.play</code> or an <code>Ndef</code>. The UGens the FM-1 has (SinOsc, Saw, Pulse, WhiteNoise, Dust, Impulse, LFNoise0/1/2, Gendy1, LatoocarfianN, StandardN, GbmanN, CuspN, Crackle, HenonN, Blip, Formant, Ringz, RLPF, LPF, HPF, BPF, MoogFF, CombN, DelayN, FreqShift, PitchShift, Pluck, Decay, Lag, Latch) become boxes, with <code>mul</code>, <code>add</code>, <code>.range</code> and <code>.tanh</code>. <code>freq</code> is the note, <code>amp</code> the velocity, <code>gate</code> the gate; <code>Env.perc</code> makes the envelope percussive. Whatever it lacks is named in the status line.')}</p>
+<pre>SynthDef(\\bell, {{ |freq = 440, amp = 0.3|
+  var sig = Ringz.ar(Dust.ar(3) * 0.5, freq * 2, 0.4);
+  sig = RLPF.ar(sig, LFNoise1.kr(0.5).range(400, 3000), 0.2).tanh;
+  Out.ar(0, Pan2.ar(sig * amp * EnvGen.kr(Env.perc(0.01, 1))));
+}}).add;</pre>
 ''')
 
     # ------------------------------------------------------------------ fx circuits
@@ -378,12 +408,12 @@ def sections():
 <p>{t('<b>WarehousePlanet.exe</b> (Windows) y <b>WarehousePlanet.apk</b> (Android, por USB-OTG) hablan con el FM-1 por USB. Tienen el mismo motor de sonido que el firmware: lo que oyes en la app es lo que hace el FM-1. Mientras el FM-1 toca (PLAY o una toma), no acepta escrituras.',
 '<b>WarehousePlanet.exe</b> (Windows) and <b>WarehousePlanet.apk</b> (Android, over USB-OTG) talk to the FM-1 over USB. They carry the same sound engine as the firmware: what you hear in the app is what the FM-1 makes. While the FM-1 plays (PLAY or a take), it refuses writes.')}</p>
 {shot('app/t1-tracks.png', 'TRACKS: las cuatro pistas con su criatura y su tag; grupo, dados, mutar, nivel, paneo, estilo.', 'TRACKS: the four tracks with their creature and tag; group, dice, mutate, level, pan, style.', 'wide')}
-{shot('app/t2-patch.png', 'PATCH: el circuito con cables reales. Arrastra de una salida a una entrada; toca un cable para cortarlo. Los 88 objetos (los de Pd vanilla en rosa), HOLD THIS BOX, tipo y fórmula. OPEN .PD importa un patch de Pure Data.', 'PATCH: the circuit with real cables. Drag from an outlet to an inlet; tap a cable to cut it. The 88 objects (Pd vanilla\'s in pink), HOLD THIS BOX, kind and formula. OPEN .PD imports a Pure Data patch.', 'wide')}
+{shot('app/t2-patch.png', 'PATCH: el circuito con cables reales. Arrastra de una salida a una entrada; toca un cable para cortarlo. Los 98 objetos (los de Pd vanilla en rosa), HOLD THIS BOX, tipo y fórmula. OPEN .PD/.SCD importa un patch de Pure Data o código de SuperCollider; PASTE SC, el código copiado.', 'PATCH: the circuit with real cables. Drag from an outlet to an inlet; tap a cable to cut it. The 98 objects (Pd vanilla\'s in pink), HOLD THIS BOX, kind and formula. OPEN .PD/.SCD imports a Pure Data patch or SuperCollider code; PASTE SC, the code you copied.', 'wide')}
 ''')
     sec('La app: más páginas', 'The app: more pages', f'''
 {table([t('Página', 'Page'), t('Qué hace', 'What it does')], [
  ['FM-1', t('Conectar, ver los archivos del FM-1, respaldo de todo.', 'Connect, see the FM-1\'s files, back up everything.')],
- ['RECIPES', t('Qué prefieren los dados en cada grupo: 20 fuentes, 9 efectos, 7 probabilidades. Se manda al FM-1 y sus dados obedecen.', 'What the dice favour in each group: 20 sources, 9 effects, 7 chances. Sent to the FM-1 and its dice obey.')],
+ ['RECIPES', t('Qué prefieren los dados en cada grupo: 20 fuentes y SC, 9 efectos, 7 probabilidades. Se manda al FM-1 y sus dados obedecen.', 'What the dice favour in each group: 20 sources and SC, 9 effects, 7 chances. Sent to the FM-1 and its dice obey.')],
  ['BANKS', t('Los 4 bancos de 8 sonidos: traer, mandar, guardar en archivo.', 'The 4 banks of 8 sounds: get, send, save to a file.')],
  ['SONGS', t('Las 8 canciones: traer, guardar en la biblioteca, mandar.', 'The 8 songs: get, keep in the library, send.')],
  ['SAMPLES', t('Importar un WAV a una ranura de sample (o volverlo BREAK de 16 cortes).', 'Import a WAV into a sample slot (or make it a 16-slice BREAK).')],
@@ -441,6 +471,7 @@ p { margin: 0 0 2.4mm; }
 ul, ol { margin: 0 0 2.6mm 5mm; padding-left: 3mm; }
 li { margin-bottom: 1mm; }
 code { font-family: Consolas, "Courier New", monospace; font-size: 8.8pt; background: #efece2; padding: 0 1mm; }
+pre { font-family: Consolas, "Courier New", monospace; font-size: 8.4pt; background: #efece2; padding: 2mm 3mm; white-space: pre-wrap; }
 .k { display: inline-block; font-family: "Arial Black", Arial, sans-serif; font-size: 7.6pt; background: #14121c;
      color: #fff; padding: .2mm 1.6mm; border-radius: 1mm; box-shadow: .5mm .5mm 0 #e8268c; white-space: nowrap; }
 table { border-collapse: collapse; width: 100%; margin: 1mm 0 3mm; font-size: 8.8pt; page-break-inside: avoid; }

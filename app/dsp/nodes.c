@@ -1725,6 +1725,172 @@ void nodes_run(const node_t *g, const nctl_t *c, nstate_t *s, int16_t *dl0, int1
             st[2] = ph;
             break;
         }
+        /* ---- phase 11, in SuperCollider's manner (our own code, from the ideas) ---- */
+        case NT_GENDY: {                 /* six breakpoints, joined by lines; at each, its height and its share of the
+                                          * period take a random step, kept inside by mirrors. e: the heights;
+                                          * u: the shares (5 bits each, bit 31: started); st: 0 where in the segment,
+                                          * 1 which, 2 the step a sample */
+            float *e = s->ex[j], ph = st[0], inc = st[2], aw = c01(IN(1, 0)) * 0.35f, tw = c01(IN(2, 0)) * 12.0f;
+            uint32_t du = s->u[j];
+            int seg = (int)st[1] % 6, q;
+            if (!(du >> 31)) {
+                for (q = 0; q < 6; q++)
+                    e[q] = rnd2(&s->rng) * 0.8f;
+                du = (xr(&s->rng) & 0x3FFFFFFFu) | 0x80000000u;
+                inc = 0.0f;
+            }
+            for (i = 0; i < n; i++) {
+                if (inc <= 0.0f || ph >= 1.0f) {
+                    float a, sum = 0.0f, hz = fm_clampf(fm_fabsf(IN(0, i)), 1.0f, 6000.0f);
+                    int d;
+                    if (inc > 0.0f) {
+                        ph -= 1.0f;
+                        seg = seg == 5 ? 0 : seg + 1;
+                    } else
+                        ph = 0.0f;
+                    a = e[seg] + rnd2(&s->rng) * aw;
+                    e[seg] = a > 1.0f ? 2.0f - a : a < -1.0f ? -2.0f - a : a;
+                    d = (int)(du >> (seg * 5) & 31u) + (int)(rnd2(&s->rng) * tw);
+                    d = d < 0 ? -d : d > 31 ? 62 - d : d;
+                    d = d < 0 ? 0 : d > 31 ? 31 : d;
+                    du = (du & ~(31u << (seg * 5))) | (uint32_t)d << (seg * 5);
+                    for (q = 0; q < 6; q++)
+                        sum += 0.5f + (float)(du >> (q * 5) & 31u) * (1.0f / 31.0f);
+                    inc = hz * ISR * sum / (0.5f + (float)d * (1.0f / 31.0f));
+                    if (ph >= 1.0f)
+                        ph = 0.0f;
+                }
+                {
+                    float a0 = e[seg], a1 = e[seg == 5 ? 0 : seg + 1];
+                    o[i] = (a0 + (a1 - a0) * ph) * 0.8f;
+                }
+                ph += inc;
+            }
+            st[0] = ph;
+            st[1] = (float)seg;
+            st[2] = inc;
+            s->u[j] = du;
+            break;
+        }
+        case NT_MAPS: {                  /* a chaotic map, a step at each tick of its clock (held between). st: 0 x,
+                                          * 1 y, 2 the clock's phase */
+            float x = st[0], y = st[1], ph = st[2], a = c01(IN(1, 0)), bb = c01(IN(2, 0));
+            int kind = g[j].rsv % NMAPS;
+            if (x == 0.0f && y == 0.0f)
+                x = 0.31f, y = 0.17f;
+            for (i = 0; i < n; i++) {
+                ph += IN(0, i) * ISR;
+                if (ph >= 1.0f) {
+                    float nx;
+                    ph -= fm_floorf(ph);
+                    switch (kind) {
+                    case 0: {            /* latoocarfian: x' = sin(b y) + c sin(b x), y' = sin(a x) + d sin(a y) */
+                        float pa = 0.5f + 2.5f * a, pb = 0.5f + 2.5f * bb;
+                        nx = fm_sinf(pb * y) + 0.5f * fm_sinf(pb * x);
+                        y = fm_sinf(pa * x) + 0.5f * fm_sinf(pa * y);
+                        x = nx;
+                        break;
+                    }
+                    case 1:              /* standard: p' = p + k sin x, x' = x + p' (both round 2 pi) */
+                        y += (0.6f + 3.4f * a) * fm_sinf(x);
+                        y -= fm_floorf(y * 0.15915494f) * 6.2831853f;
+                        x += y + bb * 0.3f;
+                        x -= fm_floorf(x * 0.15915494f) * 6.2831853f;
+                        break;
+                    case 2:              /* gingerbread man: x' = 1 - y + |x|, y' = x */
+                        nx = 1.0f - y + fm_fabsf(x) * (0.9f + 0.2f * a);
+                        y = x + (bb - 0.5f) * 0.1f;
+                        x = nx;
+                        break;
+                    case 3:              /* cusp: x' = a - b sqrt|x| */
+                        x = (0.9f + 0.2f * a) - (1.6f + 0.4f * bb) * fm_sqrtf(fm_fabsf(x));
+                        break;
+                    default:             /* crackle: y0 = |p y1 - y2 - 0.05| */
+                        nx = fm_fabsf((1.5f + 0.49f * a) * x - y - 0.05f);
+                        y = x;
+                        x = nx;
+                        break;
+                    }
+                    if (!(fm_fabsf(x) < 50.0f && fm_fabsf(y) < 50.0f))   /* (escaped: back in) */
+                        x = 0.31f, y = 0.17f;
+                }
+                o[i] = kind == 1 ? (x * 0.31830989f - 1.0f) * 0.7f : kind == 2 ? (x - 1.5f) * 0.18f
+                     : kind == 4 ? x * 1.2f - 0.6f : x * 0.45f;
+            }
+            st[0] = x;
+            st[1] = y;
+            st[2] = ph;
+            break;
+        }
+        case NT_RINGZ: {                 /* a two-pole resonance, its ring the decay asked (to -60 dB) */
+            float f = fm_clampf(fm_fabsf(IN(1, 0)), 10.0f, SR * 0.45f), w = f * ISR;
+            float r = exp2_q(-9.9658f * ISR / fm_maxf(IN(2, 0), 0.002f)), c = 2.0f * r * sin_t(w + 0.25f), r2 = r * r;
+            float gn = 0.4f * sin_t(w) + (1.0f - r), y1 = st[0], y2 = st[1];
+            for (i = 0; i < n; i++) {
+                float y = c * y1 - r2 * y2 + IN(0, i) * gn;
+                y2 = y1;
+                y1 = y;
+                y = fm_clampf(y, -1.5f, 1.5f);
+                o[i] = y - y * y * y * (1.0f / 6.75f);
+            }
+            st[0] = fm_flush(y1);
+            st[1] = fm_flush(y2);
+            break;
+        }
+        case NT_BLIP: {                  /* N equal cosines, summed in one division (Dirichlet), no aliasing */
+            float ph = st[0], f = fm_clampf(fm_fabsf(IN(0, 0)), 1.0f, SR * 0.45f);
+            float nh = fm_minf(1.0f + c01(IN(1, 0)) * 63.0f, SR * 0.45f / f), inv;
+            nh = fm_floorf(nh < 1.0f ? 1.0f : nh);
+            inv = 1.0f / nh;
+            for (i = 0; i < n; i++) {
+                float den = sin_t(ph * 0.5f), y;
+                y = fm_fabsf(den) < 1.0e-4f ? nh : sin_t((nh + 0.5f) * ph) / (2.0f * den) - 0.5f;
+                o[i] = y * inv * 0.9f;
+                ph += fm_fabsf(IN(0, i)) * ISR;
+                ph -= ph >= 1.0f ? 1.0f : 0.0f;
+            }
+            st[0] = ph;
+            break;
+        }
+        case NT_FORMANT: {               /* each period, a grain of sine at the formant under a raised cosine as long as
+                                          * the width allows */
+            float ph = st[0], f0 = fm_clampf(fm_fabsf(IN(0, 0)), 1.0f, 4000.0f), ff = fm_fabsf(IN(1, 0));
+            float bw = fm_maxf(fm_fabsf(IN(2, 0)), f0), rw = f0 / bw, rf = ff / f0;
+            for (i = 0; i < n; i++) {
+                float wp = ph * rw * (1.0f / 1.0f), g = 0.0f;
+                if (wp < 1.0f) {
+                    g = sin_t(wp * 0.5f);
+                    g *= g;
+                }
+                o[i] = sin_t(ph * rf) * g;
+                ph += f0 * ISR;
+                ph -= ph >= 1.0f ? 1.0f : 0.0f;
+            }
+            st[0] = ph;
+            break;
+        }
+        case NT_LFNOISE: {               /* random values at freq: held, or joined by lines, or by curves. st: 0 phase,
+                                          * 1 the last value, 2 the next */
+            float ph = st[0], a = st[1], b = st[2], dp = c01(IN(1, 0)) * 2.0f;
+            int kind = g[j].rsv % NLFN;
+            if (a == 0.0f && b == 0.0f)
+                b = rnd2(&s->rng);
+            for (i = 0; i < n; i++) {
+                float t;
+                ph += fm_fabsf(IN(0, i)) * ISR;
+                if (ph >= 1.0f) {
+                    ph -= fm_floorf(ph);
+                    a = b;
+                    b = rnd2(&s->rng);
+                }
+                t = kind == 0 ? 0.0f : kind == 1 ? ph : ph * ph * (3.0f - 2.0f * ph);
+                o[i] = (kind == 0 ? b : a + (b - a) * t) * dp;
+            }
+            st[0] = ph;
+            st[1] = a;
+            st[2] = b;
+            break;
+        }
         /* ---- the tape boxes (an FX circuit's): each records its inlet at half rate into its share of the tape and
          * plays it back in its own way; with no tape (in a voice) or too small a share they pass the input */
         case NT_REVERSE: case NT_SHATTER: case NT_GLITCH: case NT_MELT: {

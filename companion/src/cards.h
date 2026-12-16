@@ -532,9 +532,9 @@ inline bool CardsApply(bool send) {
         if (send && Need()) SendTrack(d);
         Say(F("track %d: %s, from a card", d + 1, Name12(A.tr[d].s.p.name).c_str())); return true;
     case MOD_RECIPES:
-        if (m.n != (int)sizeof(recipes_t)) return false;
-        memcpy(&A.rcp, m.file, sizeof A.rcp); SaveRecipes();
-        if (send && Need()) PutFile("recipes.wrcp", b);
+        if (!RecipesFrom(b, A.rcp)) return false;
+        SaveRecipes();
+        if (send && Need()) PutFile("recipes.wrcp", Bytes((uint8_t*)&A.rcp, (uint8_t*)&A.rcp + sizeof A.rcp));
         Say("the dice's recipes, from a card"); return true;
     case MOD_MASCOT:
         if (!WspRead(m.file, m.n, A.masc[d])) return false;

@@ -23,9 +23,10 @@ _Static_assert(SB_BASE + SB_N * SB_SLOT <= 0xF5000u, "the recipes after the song
 
 static void rcp_load(void)
 {
+    int n = plat_file_size(&RCP_FILE);
     __builtin_memset(&g_rcps, 0, sizeof g_rcps);
-    if (plat_file_size(&RCP_FILE) != (int)sizeof g_rcps || plat_file_read(&RCP_FILE, 0, &g_rcps, sizeof g_rcps) ||
-        g_rcps.magic != RCP_MAGIC || g_rcps.size != sizeof g_rcps)
+    if (n <= 0 || n > (int)sizeof g_rcps || plat_file_read(&RCP_FILE, 0, &g_rcps, (uint32_t)n) ||
+        !rcp_upgrade(&g_rcps, (uint32_t)n))   /* (a file of eighteen roles: STOCHASTIC's added, off) */
         __builtin_memset(&g_rcps, 0, sizeof g_rcps);
 }
 static int rcp_count(void)               /* the roles a recipe steers */
@@ -152,7 +153,7 @@ int app_file_begin(uint32_t i, uint32_t size)
         if (size != sizeof(sound_t))
             return -1;
     } else if (i == CF_RCP) {
-        if (size != sizeof(recipes_t) || plat_file_begin(&RCP_FILE, size))
+        if ((size != sizeof(recipes_t) && size != RCP_SIZE7) || plat_file_begin(&RCP_FILE, size))
             return -1;
     } else if (i < CF_SMP0) {
         if (size < sizeof(sb_head_t) || size > 2u * SB_USE ||

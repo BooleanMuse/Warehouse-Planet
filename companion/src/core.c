@@ -76,7 +76,8 @@ void core_name_mut(char *d, int letters, uint32_t seed)
 
 /* ------------------------------------------------------------- the player --- */
 typedef struct {
-    life_t l;
+    life_t l, own;                       /* l: played (a pattern drawn anew each time round from own) */
+    uint32_t seed;
     int note;                            /* sounding, -1 none */
     int32_t off_in;
     uint8_t slid, pos, on;
@@ -104,7 +105,8 @@ void core_track(int t, const sound_t *s, int level, int pan)
     p.pan = (uint8_t)pan;
     lock();
     eng_patch[t] = p;
-    run[t].l = s->life;
+    run[t].l = run[t].own = s->life;
+    run[t].seed = s->seed;
     run[t].on = 1;
     unlock();
 }
@@ -157,7 +159,7 @@ void core_harmony(int k, int m, int tp)
 int core_playing(void) { return playing; }
 int core_pos(int t) { return t >= 0 && t < NTRACK ? run[t].pos : 0; }
 
-static void step(int t)                  /* app.c run_step, without LIFE, VARY, chords, ratchets */
+static void step(int t)                  /* app.c run_step, without LIFE, VARY, chords, ratchets (patterns: as there) */
 {
     prun_t *r = &run[t];
     life_t *l = &r->l;
@@ -166,6 +168,8 @@ static void step(int t)                  /* app.c run_step, without LIFE, VARY, 
         return;
     i = (int)((six_n / (uint32_t)div) % (uint32_t)steps);
     r->pos = (uint8_t)i;
+    if (i == 0 && (r->own.flags & LF_PAT))
+        pat_pass(l, &r->own, six_n / (uint32_t)(div * steps), r->seed);
     if (!(l->trig >> i & 1u) || pr_u() % 128u > l->prob)
         return;
     vel = (l->acc >> i & 1u) ? 122 : 88;

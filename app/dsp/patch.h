@@ -70,6 +70,9 @@ enum { NT_OFF, NT_SINE, NT_SAW, NT_PULSE, NT_PHASOR, NT_NOISE, NT_DUST, NT_SH, N
        NT_PAF, NT_FSHIFT, NT_BLOW, NT_PSHIFT, NT_HENON,
        /* phase 10, the FX circuits' tape boxes (they need a circuit's tape: in a voice they pass their input) */
        NT_REVERSE, NT_SHATTER, NT_GLITCH, NT_MELT,
+       /* phase 11, in SuperCollider's manner (our own code from the ideas): stochastic synthesis, chaotic maps, a
+        * ringing resonator, band-limited pulses, a formant grain, smooth random */
+       NT_GENDY, NT_MAPS, NT_RINGZ, NT_BLIP, NT_FORMANT, NT_LFNOISE,
        NNT };
 /* what an inlet's knob means: a frequency, 0.5 Hz .. 20 kHz (a ratio when connected), a bipolar number (a gain when connected), a
  * 0..1 amount, a signal in (its gain), a time, a time that takes a frequency when connected (a tuned delay) */
@@ -173,6 +176,15 @@ static const uint8_t NODE_KIND[NNT][3] = {
     {IK_IN, IK_UNI, IK_HZ},              /* shatter~ in, range (0..24 semitones), rate: a pitch that jumps and glides */
     {IK_IN, IK_UNI, IK_UNI},             /* glitch~ in, chance, size: rolls that speed up, freezes, tape stops */
     {IK_IN, IK_UNI, IK_UNI},             /* melt~   in, wow, loss: a melting tape (wow, flutter, dropouts, lost bits) */
+    {IK_HZ, IK_UNI, IK_UNI},             /* gendy~  freq, amp walk, time walk: six breakpoints of a wave each take a
+                                          *         random step every time round (dynamic stochastic synthesis) */
+    {IK_HZ, IK_UNI, IK_UNI},             /* maps~   clock, a, b: a chaotic map stepped at the clock (kind: latoocarfian,
+                                          *         standard, gingerbread, cusp, crackle) */
+    {IK_IN, IK_HZ, IK_MS},               /* ringz~  in, freq, decay: one resonance that rings as long as asked */
+    {IK_HZ, IK_UNI, 0},                  /* blip~   freq, harmonics: a band-limited pulse, up to 64 equal harmonics */
+    {IK_HZ, IK_HZ, IK_HZ},               /* formant~ freq, formant, width: a sine grain at the formant each period */
+    {IK_HZ, IK_UNI, 0},                  /* lfnoise~ freq, depth: random values at freq, held, joined by lines or curves
+                                          *         (kind) */
 };
 
 /* what each node costs a sample, measured on the host (tests: expect nodecosts; PIANO, ORGAN and SUPER with four
@@ -182,7 +194,8 @@ static const uint8_t NODE_COST[NNT] = {
     0, 16, 11, 12, 9, 4, 6, 3, 3, 8, 3, 2, 2, 3, 3, 7, 6, 4, 2, 6, 6, 9, 9, 12, 4, 3, 7, 8, 4, 7, 9, 14, 14, 12,
     15, 8, 3, 5, 30, 28, 65, 25, 7, 2, 4, 3, 3, 4, 24, 6, 11, 8, 6, 1, 8, 4, 2, 3, 2, 6, 32, 7, 6, 20, 10, 2, 3,
     3, 8, 5, 9, 3, 2, 4, 4, 8, 10, 2, 5, 6, 7, 2, 3, 25, 20, 17, 28, 3,
-    11, 21, 14, 30
+    11, 21, 14, 30,
+    5, 4, 6, 10, 8, 3
 };
 /* a graph's cost a sample, as NODE_COST counts it (and 2 a box for reading its inlets) */
 static inline int graph_cost(const node_t *g)
@@ -200,7 +213,12 @@ static inline int node_smp(int t)
 }
 #define NBIQ 6
 #define NFEXPR 8
-static inline int node_kinds(int t) { return t == NT_BIQUAD ? NBIQ : t == NT_FEXPR ? NFEXPR : 0; }
+#define NMAPS 5
+#define NLFN 3
+static inline int node_kinds(int t)
+{
+    return t == NT_BIQUAD ? NBIQ : t == NT_FEXPR ? NFEXPR : t == NT_MAPS ? NMAPS : t == NT_LFNOISE ? NLFN : 0;
+}
 /* the tape boxes: they record into a circuit's tape (an FX circuit's; nodes_run's nctl_t.tape) */
 static inline int node_tape(int t) { return t >= NT_REVERSE && t <= NT_MELT; }
 /* where an inlet reads from: 0 its knob alone, a node, or the voice's own signals */

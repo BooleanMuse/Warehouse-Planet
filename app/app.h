@@ -22,7 +22,7 @@ enum { OBJ_PROJECT, OBJ_PANEL, OBJ_BANK0, OBJ_BANK1, OBJ_BANK2, OBJ_BANK3, OBJ_S
 #endif
 /* the companion (fm1.toml companion = true; companion.h, the Warehouser Companion app): its tags, the store's objects
  * a computer keeps as files, then files of its own (the tracks' sounds, recipes, songs, samples, mascots) */
-#define APP_COMPANION_EXTRAS "editor=warehouser/1;sound=368;tracks=4;roles=18;nodes=24"
+#define APP_COMPANION_EXTRAS "editor=warehouser/1;sound=368;tracks=4;roles=19;nodes=24"
 #define APP_FILE_OBJS {{OBJ_PROJECT, PLAT_FK_PROJECT, PLAT_FF_READ | PLAT_FF_WRITE, "project.wprj"}, \
                        {OBJ_BANK0, PLAT_FK_BANK, PLAT_FF_READ | PLAT_FF_WRITE | PLAT_FF_DELETE, "bank1.wbank"}, \
                        {OBJ_BANK1, PLAT_FK_BANK, PLAT_FF_READ | PLAT_FF_WRITE | PLAT_FF_DELETE, "bank2.wbank"}, \

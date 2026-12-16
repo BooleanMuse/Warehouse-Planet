@@ -7,6 +7,7 @@
 #include "page_tracks.h"
 
 static const Rectangle CANVAS = { 10, 112, 820, 486 };
+inline void ScToTrack(int t, const std::string& text, const std::string& label);   // sc_import.h
 inline int g_sel = -1;                     // the node picked
 inline int g_tab = 0;
 inline int g_drag = 0, g_dragSrc = 0, g_dragNode = -1; inline Vector2 g_dragOff;
@@ -368,7 +369,11 @@ inline void PagePatch() {
     if (Button({ bx + 276, 64, 60, 42 }, "+ NODE", ROLE_COL[0], false, 10)) AddNode(t);
     if (Button({ bx + 340, 64, 60, 42 }, "TIDY", C_MUTE, false, 10)) Layout(t);
     Canvas(t);
-    if (Button({ CANVAS.x + CANVAS.width - 128, CANVAS.y + 6, 122, 30 }, "OPEN .PD", ROLE_COL[1], false, 10)) PlatPick(2);
+    if (Button({ CANVAS.x + CANVAS.width - 128, CANVAS.y + 6, 122, 30 }, "OPEN .PD/.SCD", ROLE_COL[1], false, 10)) PlatPick(2);
+    if (Button({ CANVAS.x + CANVAS.width - 254, CANVAS.y + 6, 122, 30 }, "PASTE SC", ROLE_COL[R_STOCH], false, 10)) {   // SuperCollider code copied
+        const char* c = GetClipboardText();
+        if (c && *c) ScToTrack(t, c, "SC CODE"); else Say("copy some SuperCollider code first ({ SinOsc.ar(440) } ...)", true);
+    }
     Piano({ 10, 604, 820, 86 });
     Rectangle side = { 840, 64, 430, 626 };
     Panel(side);

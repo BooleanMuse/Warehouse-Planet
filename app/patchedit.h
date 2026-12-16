@@ -153,19 +153,12 @@ static void pe_kind(int32_t e)
         pe_apply();
         app_say("SAMPLE", sm ? sm->name : "NONE");
     } else if (node_kinds(cur->type)) {
-        static const char *const BQ[NBIQ] = {"LOW PASS", "HIGH PASS", "BAND PASS", "NOTCH", "PEAK", "ALL PASS"};
         node_t *nd = pe_touch();
         int nk = node_kinds(nd->type);
         nd->rsv = (uint8_t)((nd->rsv + (e > 0 ? 1 : nk - 1)) % nk);
         pe_apply();
-        if (nd->type == NT_BIQUAD)
-            app_say("BIQUAD~", BQ[nd->rsv % NBIQ]);
-        else {
-            t[0] = 0;
-            text_cat(t, "FORMULA ");
-            int_text(nd->rsv + 1, t + 8);
-            app_say("FEXPR~", t);
-        }
+        (void)t;
+        app_say(PD_OBJ[nd->type], kind_name(nd->type, nd->rsv));
     } else
         app_say("PRESET", "THIS BOX HAS NO KINDS");
 }
@@ -263,6 +256,14 @@ static void pe_draw(void)
             text_cat(t, " "), text_cat(t, BQ[nd->rsv % NBIQ]);
         else
             v[0] = ' ', v[1] = 'f', int_text(nd->rsv % NFEXPR + 1, v + 2), text_cat(t, v);
+    } else if (node_kinds(nd->type)) {   /* maps~, lfnoise~: the kind's name, short and low */
+        int q;
+        const char *kn = kind_name(nd->type, nd->rsv);
+        for (q = 0; q < 6 && kn[q]; q++)
+            v[q + 1] = (char)(kn[q] + 32);
+        v[0] = ' ';
+        v[q + 1] = 0;
+        text_cat(t, v);
     }
     pd_text(4, 98, t, C_TXT);            /* (the Pd font: lower case, the ~) */
     if (pe.fx >= 0)

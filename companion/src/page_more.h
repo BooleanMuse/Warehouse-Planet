@@ -4,6 +4,13 @@
 // Part of main.cpp's build.
 #pragma once
 #include "page_patch.h"
+// recipes as read (the FM-1's file, a saved one, a card): this version's, or an older one of eighteen roles grown
+inline bool RecipesFrom(const Bytes& b, recipes_t& out) {
+    if (b.size() > sizeof(recipes_t) || b.size() < 8) return false;
+    recipes_t r{}; memcpy(&r, b.data(), b.size());
+    if (!rcp_upgrade(&r, (uint32_t)b.size())) return false;
+    out = r; return true;
+}
 
 // ---------------------------------------------------------------- recipes ---
 inline void PageRecipes() {
@@ -16,14 +23,16 @@ inline void PageRecipes() {
               : "Off: this role rolls as it was built. Turn it on to steer the dice.", 16, 112, 10, R.on ? c : C_MUTE);
     Panel({ 16, 130, 400, 500 }, "SOURCES: where it starts", c);
     Text("0 = never. All at 0: the role picks as built.", 28, 158, 10, C_MUTE);
-    for (int i = 0; i < NRS; i++) { int v = R.src[i]; if (Slider({ 28, 174 + i * (452.0f / NRS), 376, 452.0f / NRS - 2.0f }, RS_NAME[i], v, 0, 15, c)) { R.src[i] = (uint8_t)v; ch = true; } }
+    const float rh = 452.0f / (NRS + 1);
+    for (int i = 0; i < NRS; i++) { int v = R.src[i]; if (Slider({ 28, 174 + i * rh, 376, rh - 2.0f }, RS_NAME[i], v, 0, 15, c)) { R.src[i] = (uint8_t)v; ch = true; } }
+    { int v = R.sc; if (Slider({ 28, 174 + NRS * rh, 376, rh - 2.0f }, "SC (gendy maps ringz...)", v, 0, 15, ROLE_COL[R_STOCH])) { R.sc = (uint8_t)v; ch = true; } }
     Panel({ 426, 130, 400, 330 }, "FX: what it ends in", c);
     Text("0 = never. All at 0: the role picks as built.", 438, 156, 10, C_MUTE);
     for (int i = 0; i < NFX; i++) { int v = R.fx[i]; if (Slider({ 438, 172 + i * 32.0f, 376, 28 }, FX_NAME[i], v, 0, 15, c)) { R.fx[i] = (uint8_t)v; ch = true; } }
     Panel({ 426, 470, 400, 160 }, nullptr);
     if (Button({ 438, 482, 180, 44 }, "GET FROM FM-1", ROLE_COL[3])) GetFile("recipes.wrcp", [](const Bytes& b) {
-        if (b.size() != sizeof(recipes_t) || Get32(b, 0) != RCP_MAGIC) { Say("the FM-1 has no recipes yet (or another version)"); return; }
-        memcpy(&A.rcp, b.data(), sizeof A.rcp); SaveRecipes(); Say("recipes from the FM-1"); });
+        if (!RecipesFrom(b, A.rcp)) { Say("the FM-1 has no recipes yet (or another version)"); return; }
+        SaveRecipes(); Say("recipes from the FM-1"); });
     if (Button({ 626, 482, 188, 44 }, "SEND TO FM-1", ROLE_COL[2]) && Need()) { SaveRecipes(); PutFile("recipes.wrcp", Bytes((uint8_t*)&A.rcp, (uint8_t*)&A.rcp + sizeof A.rcp)); }
     Text("Recipes live in the FM-1's flash: its PRESET dice", 438, 540, 10, C_MUTE);
     Text("use them right away, at every boot.", 438, 554, 10, C_MUTE);
@@ -293,6 +302,8 @@ inline void TakePicked() {
     while (PlatPicked(b, name)) {
         std::string low = name; for (auto& c : low) c = (char)tolower((unsigned char)c);
         if (low.size() > 3 && low.substr(low.size() - 3) == ".pd") { PdToTrack(A.cur, b, name); A.page = P_PATCH; continue; }
+        if ((low.size() > 4 && low.substr(low.size() - 4) == ".scd") || (low.size() > 3 && low.substr(low.size() - 3) == ".sc")) {
+            ScToTrack(A.cur, std::string(b.begin(), b.end()), fs::path(name).stem().string()); A.page = P_PATCH; continue; }
         auto ends = [&](const char* e) { size_t n = strlen(e); return low.size() > n && low.compare(low.size() - n, n, e) == 0; };
         if (A.page == P_CARDS && (ends(".jpg") || ends(".jpeg") || ends(".png") || ends(".bmp"))) { CardsPhoto(b); continue; }
         if (low.size() > 4 && low.substr(low.size() - 4) == ".png") {

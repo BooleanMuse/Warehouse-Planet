@@ -9,7 +9,7 @@ std::string ExeDir() { char b[1024]; GetModuleFileNameA(nullptr, b, sizeof b); r
 bool OpenFileDialog(int kind, std::string& path) {
     char file[1024] = "";
     OPENFILENAMEA o{}; o.lStructSize = sizeof o;
-    o.lpstrFilter = kind >= 3 ? "Photos of cards\0*.jpg;*.jpeg;*.png;*.bmp\0\0" : kind == 1 ? "PNG pictures\0*.png\0\0" : kind == 2 ? "Pure Data patches\0*.pd\0\0" : "WAV sounds\0*.wav\0\0";
+    o.lpstrFilter = kind >= 3 ? "Photos of cards\0*.jpg;*.jpeg;*.png;*.bmp\0\0" : kind == 1 ? "PNG pictures\0*.png\0\0" : kind == 2 ? "Pure Data patches, SuperCollider code\0*.pd;*.scd;*.sc\0\0" : "WAV sounds\0*.wav\0\0";
     o.lpstrFile = file; o.nMaxFile = sizeof file;
     o.Flags = OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR;
     if (!GetOpenFileNameA(&o)) return false;

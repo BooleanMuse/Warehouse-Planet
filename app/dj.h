@@ -20,8 +20,9 @@ static struct {
 static sound_t dj_snd[2][NTRACK];
 
 /* the order the tracks cross in, by role: the bed first, the beat last */
-static const uint8_t DJ_ORDER[NROLE] = {3, 2, 1, 0, 1, 1, 1, 2, 3, 2, 1, 0, 2, 2, 0, 1, 1, 1};
-/* BEAT GLITCH LEAD DRONE ACID RAVE KEYS VOX BREAKS EXPER MELODY NATURE GRANULAR MUTABLE DUNGEON 80S 90S INSTRUMENTS */
+static const uint8_t DJ_ORDER[NROLE] = {3, 2, 1, 0, 1, 1, 1, 2, 3, 2, 1, 0, 2, 2, 0, 1, 1, 1, 2};
+/* BEAT GLITCH LEAD DRONE ACID RAVE KEYS VOX BREAKS EXPER MELODY NATURE GRANULAR MUTABLE DUNGEON 80S 90S INSTRUMENTS
+ * STOCHASTIC */
 
 static int dj_rank(int t)                /* 0..3: when track t crosses */
 {

@@ -5,6 +5,7 @@
 //   WarehousePlanet.exe --sim "CMD"         the simulator's command line (THE SIMULATOR button)
 //   WarehousePlanet.exe --test OUTDIR       a self test against the simulator, screenshots in OUTDIR
 #include "pd_import.h"
+#include "sc_import.h"
 #include "page_more.h"
 #include "cards.h"
 #include <cstdlib>
@@ -162,6 +163,28 @@ static void TestStep() {
              p.node[2].type == NT_MUL && p.node[2].src[0] == SRC_NODE0 + 1 && p.node[3].type == NT_OUT && p.node[3].src[0] == SRC_NODE0 + 2 &&
              p.node[3].src[1] == SRC_NODE0 + 2 && p.slot[SL_OSCA].type == OA_PATCH && A.page == P_PATCH && A.msg.find("msg") != std::string::npos,   // [metro] is one now (phase 8)
              "a .pd made into a PATCH: " + A.msg);
+        {   // SuperCollider code (phase 11): a SynthDef read into nodes, on its own sound
+            sound_t sc = A.tr[2].s; int amp = -1;
+            const char* code = "SynthDef(\\bell, { |freq = 440, amp = 0.3, gate = 1|\n"
+                               "  var exc = Dust.ar(3) * 0.5; // a comment\n"
+                               "  var sig = Ringz.ar(exc, freq * 2, 0.4) + Gendy1.ar(minfreq: 100, maxfreq: 300, mul: 0.2);\n"
+                               "  sig = RLPF.ar(sig, LFNoise1.kr(0.5).range(400, 3000), 0.2).tanh;\n"
+                               "  sig = sig * EnvGen.kr(Env.perc(0.01, 1), gate, doneAction: 2);\n"
+                               "  Out.ar(0, Pan2.ar(sig * amp, 0));\n}).add;";
+            PdResult r = ScImport(code, sc, &amp);
+            int has[NNT] = {}; for (auto& n : sc.p.node) has[n.type]++;
+            const node_t* rz = nullptr; for (auto& n : sc.p.node) if (n.type == NT_RINGZ) rz = &n;
+            T.Ok(r.error.empty() && has[NT_DUST] == 1 && has[NT_RINGZ] == 1 && has[NT_GENDY] == 1 && has[NT_VCF] == 1 && has[NT_LFNOISE] == 1 &&
+                 has[NT_TANH] == 1 && has[NT_OUT] == 1 && amp == AM_PERC && rz && rz->src[1] == SRC_NOTE && r.skipped.empty(),
+                 F("SuperCollider code made into a PATCH: %d nodes, %d cables, %d left out", r.nodes, r.wires, (int)r.skipped.size()));
+            PdResult bad = ScImport("{ Klank.ar(`[[800], nil, [1]], Impulse.ar(2)) }.play", sc);
+            PdResult none = ScImport("\"hello\".postln;", sc);
+            T.Ok(!bad.skipped.empty() && !none.error.empty(), "SuperCollider code it has no equal for: left out and said (" + none.error + ")");
+            A.cur = 0; PlatPushPicked(Bytes(code, code + strlen(code)), "bell.scd"); TakePicked(); A.cur = 2;
+            T.Ok(A.tr[0].s.p.slot[SL_OSCA].type == OA_PATCH && !memcmp(A.tr[0].s.p.name, "BELL", 4) && A.msg.find("all of it") != std::string::npos,
+                 "a .scd opened: into track 1 (" + A.msg + ")");
+            A.page = P_PATCH;
+        }
         break; }
     case 14: { FileInfo* f = FileOf("sample2.wsmp"); T.Ok(f && f->size > 1000, "sample2.wsmp on the FM-1: " + std::to_string(f ? f->size : 0) + " bytes"); Shot("t4b-pd.png"); A.page = P_SAMPLES; T.wait = 2; break; }
     case 15: Shot("t4-samples.png"); A.page = P_MASCOTS; A.mascSel = 2; for (auto& f : A.masc[2].frames) for (int i = 0; i < 64; i++) f[i] = 10; A.mascCustom[2] = true; T.wait = 2; break;
@@ -210,7 +233,7 @@ int main(int argc, char** argv) {
     SetTextureFilter(g_rt.texture, TEXTURE_FILTER_POINT);
     ui::font = WbFont();
     core_init();
-    { Bytes b; if (LoadBytes(DataPath("recipes.wrcp"), b) && b.size() == sizeof(recipes_t) && Get32(b, 0) == RCP_MAGIC) memcpy(&A.rcp, b.data(), sizeof A.rcp);
+    { Bytes b; if (LoadBytes(DataPath("recipes.wrcp"), b) && RecipesFrom(b, A.rcp)) {}
       else for (auto& r : A.rcp.r) RecipeDefaults(r);
       core_recipes(&A.rcp); }
     static const int ROLE0[NTRACK] = { R_BEAT, R_GLITCH, R_LEAD, R_DRONE };

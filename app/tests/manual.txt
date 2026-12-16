@@ -104,3 +104,19 @@ turn ALGO 1
 wait 600
 expect grain 1
 shot m22-granular.png
+# STOCHASTIC (the nineteenth group): its circuit, from gendy~, maps~, ringz~ ...
+tap HOME
+wait 300
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+wait 600
+expect role 18
+tap EDIT
+wait 600
+shot m23-stochastic.png
