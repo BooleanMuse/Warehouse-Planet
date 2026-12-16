@@ -21,3 +21,4 @@ __pycache__/
 .stversions/
 .stignore
 *.sync-conflict-*
+/Firmware/
