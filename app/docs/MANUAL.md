@@ -85,7 +85,7 @@ children of the sound, from CLOSE to WILD, and keep breeding the one you like.
 
 ![PATCH: a chosen box and its panel](img/m06-patch.png "PATCH")
 
-Press ENV. A sound has up to 24 boxes from 88 objects (Pure Data vanilla's names where they exist). SELECT picks a
+Press ENV. A sound has up to 24 boxes from 98 objects (Pure Data vanilla's names where they exist). SELECT picks a
 box, ALGO changes its object, PRESET its variant, K1–K3 its inlets and K4 the cable into the last inlet you turned.
 Every box you edit is held: held boxes survive the dice, the mutations and the EXPERIMENTAL variants, so you build part
 of a sound by hand and let the machine invent the rest around it.

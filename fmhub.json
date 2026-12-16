@@ -1,5 +1,5 @@
 {
-  "what": "A sound-exploration synth with no presets: every sound is a Pd-style circuit the dice build and you mutate, evolve and edit box by box. 18 sound groups, from glitch, acid and rave to real instruments, plus generative songs, granular, samples, live recording and 10-channel USB stems.",
+  "what": "A sound-exploration synth with no presets: every sound is a Pd-style circuit the dice build and you mutate, evolve and edit box by box. 19 sound groups, from glitch, acid and rave to stochastic sounds and real instruments, random Pd FX circuits on every channel, plus generative songs, granular, samples, live recording and 10-channel USB stems.",
   "displayname": "Warehouse Planet",
   "author": "Skarmuse",
   "kinds": ["synth"],

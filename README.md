@@ -2,8 +2,8 @@
 ![WAREHOUSE PLANET](app/site/img/title.png)
 
 A firmware for the M-VAVE FM-1 that turns it into a toy for inventing sounds. No presets: every sound is a
-machine-made, Pure Data-style circuit of up to 24 boxes (88 objects) that you roll, mutate, evolve and edit by hand.
-Each sound is shown as a creature and a graffiti tag instead of a name. 18 sound groups (glitch, acid, rave,
+machine-made, Pure Data-style circuit of up to 24 boxes (98 objects) that you roll, mutate, evolve and edit by hand.
+Each sound is shown as a creature and a graffiti tag instead of a name. 19 sound groups (glitch, acid, rave, stochastic,
 drones, nature, dungeon, 80s, 90s, real instruments, EXPERIMENTAL where every key plays its own variant...), four
 tracks, generative songs and melodies, samples, granular, live recording, an 8-song bank, MIDI and video sync and
 10-channel USB audio stems.
@@ -31,7 +31,7 @@ The companion app (Windows and Android):
 
 | Folder | What |
 |---|---|
-| `app/` | The firmware (C, on fm1-base): `app.c` the pages, `gen.h` the dice, `dsp/` the engine and the 88 objects, `tests/` the host-simulator tests |
+| `app/` | The firmware (C, on fm1-base): `app.c` the pages, `gen.h` the dice, `dsp/` the engine and the 98 objects, `tests/` the host-simulator tests |
 | `companion/` | The companion app for Windows and Android (C++/raylib): the same sounds and dice, Pd patches, recipes, songs, samples, characters |
 | `manual/` | The ES/EN manual: `build_manual.py` → HTML → PDF |
 | `fm1-base/` | [fm1-base](https://github.com/charlesvestal/fm1-base) as a submodule; `patches/` are our small changes to it, applied by `build.sh` |

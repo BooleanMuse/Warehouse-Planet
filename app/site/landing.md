@@ -4,8 +4,8 @@
 
 WAREHOUSE PLANET turns the M-VAVE FM-1 into a toy for inventing sounds. It has no presets: every sound is a
 Pd-style circuit of up to 24 boxes that the dice build for you, and you mutate it, evolve it, bend it with the knobs
-and edit it box by box. Each sound gets its own creature and a graffiti tag instead of a name. There are 18 sound
-groups, from glitch, acid and rave to drones, nature and real instruments, plus EXPERIMENTAL, where every key plays
+and edit it box by box. Each sound gets its own creature and a graffiti tag instead of a name. There are 19 sound
+groups, from glitch, acid and rave to drones, nature, stochastic sounds and real instruments, plus EXPERIMENTAL, where every key plays
 its own variant. Four tracks, generative songs and melodies, samples, live recording, an 8-song bank, MIDI and video
 sync, and 10-channel USB audio stems.
 
