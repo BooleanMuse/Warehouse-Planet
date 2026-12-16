@@ -38,6 +38,21 @@ Tried on the FM-1, 0.2.0 made the usual groups sound too strange, so 0.2.1 split
   `ringz~`, a gate struck `ringz~` with a falling pitch, `blip~` with harmonics moved by `lfnoise~`, `formant~`
   with its formant on `lfnoise~` curves, a map at audio rate, a sine drifting on `lfnoise~` into a fold.
 
+## FX in two kinds too (0.2.2)
+
+The FX circuits split the same way (app/fxgen.h):
+
+- **The usual kind** (`FX_NORMAL`): SLAP, COMB, CRUSH, RING, CHORUS, PHASER, WAH, DIRT, SHIFT. The Pd groups and
+  the MASTER (a mild one) roll only these; a second effect drawn of SC's kind becomes one of these.
+- **SC's kind** (`FX_SC`, `fx_is_sc`): REVERSE, SHATTER, GLITCH, MELT, FREAK and three new families of SC's boxes:
+  RINGZ (two `ringz~` the signal strikes, a fifth or an octave apart), DRIFT (a `vcf~` wandering on `lfnoise~`
+  curves) and CHAOS (a `maps~` tremolo). SC's groups roll these four times in five.
+- `fx_roll(..., sc)` takes the kind (app.c `fx_sc_ok`: the track's group is SC's own, or `recipe_t.scfx`).
+  A track turned to a Pd group with an SC circuit gets a usual one (`fx_fit`), and so does a project loaded with
+  one. Songs keep theirs (`g_fxsc` stays 1 when they are made again, and the second effect's draw is the same).
+- HOME again on MIX steps a Pd group through PD ONLY -> SC FX -> SC SOUNDS -> SC SOUNDS+FX (`scon` / `scfx`);
+  the app's RECIPES has SC SOUNDS and SC FX. `fxsplit`: 0 of 400 usual circuits hold a tape or SC box.
+
 ## CPU (0.2.1)
 
 The FX circuits cost more than the voices while playing. The tape reader has a no-wrap fast path, `melt~`'s

@@ -39,10 +39,14 @@ inline void PageRecipes() {
     if (role_sc_own(r))                  // SuperCollider's boxes: SC's own groups always; a Pd group when let in
         Text(F("%s is one of SC's own groups: gendy~ maps~ ringz~ ...", ROLE_NAME[r]).c_str(), 438, 590, 10, ROLE_COL[R_STOCH]);
     else {
-        bool sc = R.scon;
-        if (Toggle({ 438, 576, 376, 40 }, sc ? "SC IN THIS GROUP: ON" : "SC IN THIS GROUP: OFF (PD ONLY)", sc, ROLE_COL[R_STOCH])) {
+        bool sc = R.scon, fx = R.scfx;   // a Pd group: SC's sounds and SC's FX (tape, RINGZ, DRIFT, CHAOS) each let in or not
+        if (Toggle({ 438, 576, 186, 40 }, sc ? "SC SOUNDS: ON" : "SC SOUNDS: OFF", sc, ROLE_COL[R_STOCH])) {
             R.scon = sc; ch = true;
-            Say(std::string(ROLE_NAME[r]) + (sc ? ": SuperCollider's boxes let in (send it to the FM-1 too)" : ": Pure Data only"));
+            Say(std::string(ROLE_NAME[r]) + (sc ? ": SuperCollider's sounds let in (send it to the FM-1 too)" : ": Pure Data sounds only"));
+        }
+        if (Toggle({ 628, 576, 186, 40 }, fx ? "SC FX: ON" : "SC FX: OFF", fx, ROLE_COL[R_STOCH])) {
+            R.scfx = fx; ch = true;
+            Say(std::string(ROLE_NAME[r]) + (fx ? ": SC's FX let in (on the FM-1 once sent)" : ": the usual FX only"));
         }
     }
     Panel({ 836, 112, 428, 270 }, "CHANCES (64 = as built)", c);

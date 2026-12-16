@@ -8,9 +8,24 @@
 #pragma once
 
 enum { FXF_SLAP, FXF_COMB, FXF_CRUSH, FXF_RING, FXF_CHORUS, FXF_PHASER, FXF_REVERSE, FXF_SHATTER, FXF_GLITCH,
-       FXF_MELT, FXF_FREAK, FXF_WAH, FXF_DIRT, FXF_SHIFT, NFXF };
+       FXF_MELT, FXF_FREAK, FXF_WAH, FXF_DIRT, FXF_SHIFT,
+       FXF_RINGZ, FXF_DRIFT, FXF_CHAOS,  /* (0.2.2) SuperCollider's manner: ringz~, lfnoise~, maps~ */
+       NFXF };
+#define NFXF_0 14                        /* the families before 0.2.2 (a second effect's draw: songs made again alike) */
 static const char *const FXF_NAME[NFXF] = {"SLAP", "COMB", "CRUSH", "RING", "CHORUS", "PHASER", "REVERSE",
-                                           "SHATTER", "GLITCH", "MELT", "FREAK", "WAH", "DIRT", "SHIFT"};
+                                           "SHATTER", "GLITCH", "MELT", "FREAK", "WAH", "DIRT", "SHIFT",
+                                           "RINGZ", "DRIFT", "CHAOS"};
+/* FX in two kinds, as the sounds: Pure Data's usual effects for the Pd groups, the wild ones (the tape boxes) and SC's
+ * for SC's groups (sound.h role_sc_own) and the Pd groups that let them in (recipe_t.scfx). MASTER: the usual ones */
+static int fx_is_sc(int fam)
+{
+    return (fam >= FXF_REVERSE && fam <= FXF_FREAK) || fam >= FXF_RINGZ;
+}
+static const uint8_t FX_NORMAL[9] = {FXF_SLAP, FXF_COMB, FXF_CRUSH, FXF_RING, FXF_CHORUS, FXF_PHASER, FXF_WAH,
+                                     FXF_DIRT, FXF_SHIFT};
+static const uint8_t FX_SC[8] = {FXF_REVERSE, FXF_SHATTER, FXF_GLITCH, FXF_MELT, FXF_FREAK, FXF_RINGZ, FXF_DRIFT,
+                                 FXF_CHAOS};
+static uint8_t g_fxsc = 1;               /* the roll may use the SC kind (fx_roll's sc; 1: as built, a song's) */
 /* the old fixed FX (a sound's FX slot, a recipe's FX weights) and the family each became */
 static const uint8_t FX_TO_FXF[NFX] = {FXF_DIRT, FXF_SLAP, FXF_COMB, FXF_CRUSH, FXF_GLITCH, FXF_RING, FXF_MELT,
                                        FXF_CHORUS, FXF_PHASER};
@@ -18,7 +33,8 @@ static const uint8_t FX_TO_FXF[NFX] = {FXF_DIRT, FXF_SLAP, FXF_COMB, FXF_CRUSH, 
 static const char *const FXF_K[NFXF][3] = {{"TIME", "FDBK", "-"}, {"PITCH", "RING", "-"}, {"BITS", "RATE", "-"},
     {"FREQ", "-", "-"}, {"SPEED", "DEPTH", "-"}, {"SPEED", "FDBK", "-"}, {"LENGTH", "CHANCE", "-"},
     {"RANGE", "OFTEN", "-"}, {"CHANCE", "SIZE", "-"}, {"WOW", "LOSS", "-"}, {"WILD 1", "WILD 2", "-"},
-    {"CUTOFF", "RESO", "-"}, {"DRIVE", "BIAS", "-"}, {"SHIFT", "-", "-"}};
+    {"CUTOFF", "RESO", "-"}, {"DRIVE", "BIAS", "-"}, {"SHIFT", "-", "-"}, {"PITCH", "COLOR", "-"},
+    {"SPEED", "RESO", "-"}, {"RATE", "DEPTH", "-"}};
 #define FX_CH_NAME(i) ((i) == FX_MASTER ? "MASTER" : (i) == 0 ? "TRACK 1" : (i) == 1 ? "TRACK 2" : (i) == 2 ? "TRACK 3" : "TRACK 4")
 
 typedef struct { chfx_t *f; int n; } fb_t;
@@ -121,25 +137,61 @@ static int fx_family(fb_t *b, int fam, int s, int master)
     case FXF_DIRT:                       /* folds and tanh: drive k1, bias k2 */
         a = fx_add(b, NT_FOLD, s, 64, SRC_M1, 64, SRC_M2, 64);
         return fx_add(b, NT_TANH, a, 64, 0, g_in(30, 80), 0, 0);
+    case FXF_RINGZ:                      /* two resonators the signal strikes, a fifth or an octave apart: pitch k1,
+                                          * between them k2 */
+        m = fx_hz(b, 0, 80.0f + g_f() * 300.0f, 4.0f);
+        a = fx_add(b, NT_RINGZ, s, g_in(14, 30), m, 64, 0, msv(0.08f + g_f() * 0.6f));
+        {
+            int r2 = fx_add(b, NT_RINGZ, s, g_in(14, 30), m, rv(g_p(0.5f) ? 1.5f : 2.0f), 0, msv(0.05f + g_f() * 0.4f));
+            return r2 ? fx_add(b, NT_MIX, a, 64, r2, 64, SRC_M2, 64) : a;
+        }
+    case FXF_DRIFT: {                    /* a resonant filter wandering on lfnoise~'s curves: speed k1, reso k2 */
+        node_t *nd;
+        m = fx_hz(b, 0, 0.1f, 5.0f);
+        a = fx_add(b, NT_LFNOISE, m, 64, 0, g_in(80, 127), 0, 0);
+        if (a && (nd = &b->f->node[a - SRC_NODE0]) != 0)
+            nd->rsv = 2;                 /* (CURVES) */
+        a = fx_add(b, NT_PITCH, a, 64, 0, hzv(300.0f + g_f() * 1200.0f), 0, octv(2.0f + g_f()));
+        return fx_add(b, NT_VCF, s, 64, a, 64, SRC_M2, 64);
+    }
+    case FXF_CHAOS: {                    /* a chaotic tremolo: a map clocked at k1, smoothed, deep as k2 */
+        node_t *nd;
+        m = fx_hz(b, 0, 2.0f, 5.0f);
+        a = fx_add(b, NT_MAPS, m, 64, 0, g_in(0, 127), 0, g_in(0, 127));
+        if (a && (nd = &b->f->node[a - SRC_NODE0]) != 0)
+            nd->rsv = (uint8_t)g_r(NMAPS);
+        a = fx_add(b, NT_SLEW, a, 64, 0, msv(0.004f), 0, msv(0.02f));
+        a = fx_add(b, NT_MUL, a, 64, SRC_M2, 96, 0, 0);
+        a = fx_add(b, NT_ADD, a, 48, 0, 120, 0, 0);
+        return fx_add(b, NT_MUL, s, 64, a, 96, 0, 0);
+    }
     default:                             /* SHIFT: every partial moved the same Hz (k1), a barber pole when slow */
         m = fx_hz(b, 0, 2.0f, 8.0f);
         return fx_add(b, NT_FSHIFT, s, 64, m, 64, 0, g_in(30, 98));
     }
 }
 
-/* a family for channel ch: the wild ones often; the style and the old recipe's FX weights lean it; MASTER is milder */
+/* a family for channel ch, of the kind g_fxsc allows: SC's (now and then a usual one) or the usual ones only; the
+ * style leans it; MASTER: a usual one, mild */
 static int fx_pick(int ch, int style)
 {
-    static const uint8_t WILD[5] = {FXF_REVERSE, FXF_SHATTER, FXF_GLITCH, FXF_MELT, FXF_FREAK};
-    static const uint8_t MILD[6] = {FXF_CRUSH, FXF_MELT, FXF_WAH, FXF_PHASER, FXF_CHORUS, FXF_GLITCH};
+    static const uint8_t MILD[6] = {FXF_CRUSH, FXF_WAH, FXF_PHASER, FXF_CHORUS, FXF_SLAP, FXF_SHIFT};
     if (ch == FX_MASTER)
         return MILD[g_r(6)];
+    if (g_fxsc && g_p(0.8f))
+        switch (style) {
+        case ST_RAVE: case ST_JUNGLE: case ST_TECHNO:
+            return g_p(0.6f) ? (int)(uint8_t[]){FXF_GLITCH, FXF_SHATTER, FXF_REVERSE, FXF_CHAOS}[g_r(4)] : FX_SC[g_r(8)];
+        case ST_AMBIENT: case ST_ORGANIC:
+            return g_p(0.65f) ? (int)(uint8_t[]){FXF_MELT, FXF_REVERSE, FXF_RINGZ, FXF_DRIFT}[g_r(4)] : FX_SC[g_r(8)];
+        default: return FX_SC[g_r(8)];
+        }
     switch (style) {
-    case ST_TECHNO: return g_p(0.6f) ? (int)(uint8_t[]){FXF_WAH, FXF_CRUSH, FXF_SLAP, FXF_PHASER}[g_r(4)] : WILD[g_r(5)];
-    case ST_RAVE: case ST_JUNGLE: return g_p(0.6f) ? (int)(uint8_t[]){FXF_GLITCH, FXF_SHATTER, FXF_DIRT, FXF_REVERSE}[g_r(4)] : g_r(NFXF);
-    case ST_AMBIENT: case ST_ORGANIC: return g_p(0.65f) ? (int)(uint8_t[]){FXF_CHORUS, FXF_MELT, FXF_REVERSE, FXF_SHIFT}[g_r(4)] : g_r(NFXF);
-    case ST_HAPPY: return g_p(0.6f) ? (int)(uint8_t[]){FXF_CHORUS, FXF_PHASER, FXF_SLAP, FXF_SHATTER}[g_r(4)] : g_r(NFXF);
-    default: return g_p(0.5f) ? WILD[g_r(5)] : g_r(NFXF);
+    case ST_TECHNO: return g_p(0.6f) ? (int)(uint8_t[]){FXF_WAH, FXF_CRUSH, FXF_SLAP, FXF_PHASER}[g_r(4)] : FX_NORMAL[g_r(9)];
+    case ST_RAVE: case ST_JUNGLE: return g_p(0.6f) ? (int)(uint8_t[]){FXF_DIRT, FXF_CRUSH, FXF_RING, FXF_SLAP}[g_r(4)] : FX_NORMAL[g_r(9)];
+    case ST_AMBIENT: case ST_ORGANIC: return g_p(0.65f) ? (int)(uint8_t[]){FXF_CHORUS, FXF_SHIFT, FXF_PHASER, FXF_SLAP}[g_r(4)] : FX_NORMAL[g_r(9)];
+    case ST_HAPPY: return g_p(0.6f) ? (int)(uint8_t[]){FXF_CHORUS, FXF_PHASER, FXF_SLAP, FXF_WAH}[g_r(4)] : FX_NORMAL[g_r(9)];
+    default: return FX_NORMAL[g_r(9)];
     }
 }
 
@@ -157,7 +209,9 @@ static void fx_build(chfx_t *f, int ch, int fam, uint32_t seed)
         b.f = f;
         b.n = 0;
         w = fx_family(&b, fam, SRC_IN, ch == FX_MASTER);
-        second = g_r(NFXF);
+        second = g_r(NFXF_0);
+        if (!g_fxsc && fx_is_sc(second))   /* (the usual kind only: one of those instead) */
+            second = FX_NORMAL[second % 9];
         if (g_p(0.3f) && !again && fam != FXF_FREAK && ch != FX_MASTER && b.n < NNODE - 6)   /* now and then a
                                                                                             * second effect after */
             w = g_or(fx_family(&b, second == FXF_FREAK ? FXF_DIRT : second, w, 0), w);
@@ -191,16 +245,18 @@ static void fx_build(chfx_t *f, int ch, int fam, uint32_t seed)
     g_rng = keep;
 }
 
-/* a new circuit for channel ch */
-static void fx_roll(chfx_t *f, int ch, int style, uint32_t seed)
+/* a new circuit for channel ch; sc: SC's kind allowed (its track's group: app.c fx_sc_ok) */
+static void fx_roll(chfx_t *f, int ch, int style, uint32_t seed, int sc)
 {
     uint32_t keep = g_rng;
     g_rng = seed | 1u;
+    g_fxsc = (uint8_t)(sc != 0);
     {
         int fam = fx_pick(ch, style);
         g_rng = keep;
         fx_build(f, ch, fam, seed * 2654435761u + 0x9E37u);
     }
+    g_fxsc = 1;
 }
 
 /* MUTATE: its numbers moved (amt 1 a little .. 4 a lot), a box swapped for a kin, a cable moved; the inlet~, the

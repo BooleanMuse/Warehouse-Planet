@@ -92,8 +92,9 @@ enum { RS_SAMPLE, RS_SLICE, RS_GRAIN, RS_DROP, RS_MODAL, RS_PLUCK, RS_VOICE, RS_
        RS_BLOW,                             /* a reed on a bore (blow~): clarinets, flutes */
        NRS };
 typedef struct {
-    uint8_t on, sc, scon, rsv0;          /* sc: SuperCollider's manner (gen.h b_sc), weighed with the sources (0..15);
-                                          * scon: SC let into a Pd group (HOME on MIX), whether or not the recipe is on */
+    uint8_t on, sc, scon, scfx;          /* sc: SuperCollider's manner (gen.h b_sc), weighed with the sources (0..15);
+                                          * scon: SC's sounds let into a Pd group, scfx: SC's FX (fxgen.h FX_SC) let
+                                          * into it (HOME on MIX), whether or not the recipe is on */
     uint8_t src[NRS], rsv1[24 - NRS];    /* 0..15 each */
     uint8_t fx[NFX], rsv2[12 - NFX];     /* 0..15 each; FX_OFF: dry */
     uint8_t dirt, filt, fb, chop, layer; /* the chance of a shaper, a filter, a cable back, ratchets, a second layer */

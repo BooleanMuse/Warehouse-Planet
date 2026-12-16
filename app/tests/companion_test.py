@@ -76,7 +76,7 @@ for k in range(6):
     link.cmd("turn 2 1")                    # PRESET: the dice
     link.cmd("run 30")
     expect("node32", "1")                    # NT_MODAL
-    expect("fxtype", "6")                    # FX_CODEC
+    expect("fxtype", "12")                   # (the dice leave its FX circuit alone: BEAT boots with DIRT)
 link.cmd("shot " + os.path.join(out, "c2-recipe.png"))
 
 # a character: BASS sent as track 2's

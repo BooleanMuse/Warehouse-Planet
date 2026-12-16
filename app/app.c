@@ -211,12 +211,29 @@ static int fx_hist_pop(int ch)
     return 0;
 }
 static uint32_t fx_seed;
+/* channel ch's circuit may be of SC's kind: its track in one of SC's groups, or a Pd group that lets SC's FX in
+ * (recipe_t.scfx); the MASTER: the usual kind */
+static int fx_sc_ok(int ch)
+{
+    int r;
+    if (ch < 0 || ch >= NTRACK)
+        return 0;
+    r = proj.role[ch];
+    return role_sc_own(r) || (g_rcps.magic == RCP_MAGIC && g_rcps.r[r].scfx);
+}
 static void fx_dice(int ch)
 {
     fx_seed = fx_seed * 1664525u + 1013904223u + plat_ms();
     fx_hist_push(ch);
-    fx_roll(&eng_fx[ch], ch, proj.style % NSTYLE, fx_seed);
+    fx_roll(&eng_fx[ch], ch, proj.style % NSTYLE, fx_seed, fx_sc_ok(ch));
     eng_fx_new(ch);
+}
+/* a track's circuit of SC's kind where its group keeps to the usual ones (a group changed, SC's FX let out): one of
+ * the usual kind instead */
+static void fx_fit(int t)
+{
+    if (t >= 0 && t < NTRACK && !fx_sc_ok(t) && fx_is_sc(eng_fx[t].fam))
+        fx_dice(t);
 }
 /* the FX page's channel: INSERT the track's, MASTER FX the master's */
 static int fx_ch(void) { return ui.sprow == 4 ? FX_MASTER : ui.track; }
@@ -275,7 +292,7 @@ static void project_defaults(void)
         proj.vary[t] = 24;
     }
     for (t = 0; t < NCHFX; t++)
-        fx_roll(&proj.fx[t], t, ST_EXPERIMENTAL, 0x51F15EEDu + (uint32_t)t * 7919u);
+        fx_roll(&proj.fx[t], t, ST_EXPERIMENTAL, 0x51F15EEDu + (uint32_t)t * 7919u, fx_sc_ok(t));
 }
 
 static int project_save(void)
@@ -294,12 +311,12 @@ static void project_load(void)
     if (n == (int)__builtin_offsetof(project_t, fx) && proj.magic == PROJ_MAGIC7) {   /* before the circuits */
         proj.magic = PROJ_MAGIC;
         for (t = 0; t < NCHFX; t++)
-            fx_roll(&proj.fx[t], t, proj.style % NSTYLE, proj.boots * 31u + (uint32_t)t * 7919u + 1u);
+            fx_roll(&proj.fx[t], t, proj.style % NSTYLE, proj.boots * 31u + (uint32_t)t * 7919u + 1u, fx_sc_ok(t));
     } else if (n != (int)sizeof proj || proj.magic != PROJ_MAGIC)
         project_defaults();
     for (t = 0; t < NCHFX; t++) {
-        if (!fx_ok(&proj.fx[t]))
-            fx_roll(&proj.fx[t], t, proj.style % NSTYLE, (uint32_t)t * 7919u + 3u);
+        if (!fx_ok(&proj.fx[t]) || (!fx_sc_ok(t) && fx_is_sc(proj.fx[t].fam)))   /* (a Pd group: the usual kind) */
+            fx_roll(&proj.fx[t], t, proj.style % NSTYLE, (uint32_t)t * 7919u + 3u + proj.boots, fx_sc_ok(t));
         eng_fx[t] = proj.fx[t];
         eng_fx_new(t);
     }
@@ -1629,11 +1646,22 @@ static void sc_toggle(int t)
         g_rcps.magic = RCP_MAGIC;
         g_rcps.size = sizeof g_rcps;
     }
-    g_rcps.r[r].scon = !g_rcps.r[r].scon;
-    rcp_save();
-    hist_push(t);
-    dice(t);
-    app_say(ROLE_NAME[r], g_rcps.r[r].scon ? "SC ON" : "PD ONLY");
+    {                                    /* PD ONLY -> SC FX -> SC SOUNDS -> SC SOUNDS+FX -> PD ONLY */
+        static const uint8_t NEXT[4] = {2, 3, 1, 0};
+        static const char *const SAY[4] = {"PD ONLY", "SC SOUNDS", "SC FX", "SC SOUNDS+FX"};
+        recipe_t *rc = &g_rcps.r[r];
+        int was = (rc->scon ? 1 : 0) | (rc->scfx ? 2 : 0), now = NEXT[was];
+        rc->scon = (uint8_t)(now & 1);
+        rc->scfx = (uint8_t)(now >> 1);
+        rcp_save();
+        if ((was ^ now) & 1) {           /* the sounds: rolled to hear it */
+            hist_push(t);
+            dice(t);
+        }
+        if ((was ^ now) & 2)             /* the FX: a circuit of the kind now let in (or out) */
+            fx_dice(t);
+        app_say(ROLE_NAME[r], SAY[now]);
+    }
     ui.redraw = 1;
 }
 static void page_go(uint8_t pg);
@@ -2018,6 +2046,7 @@ static void algo_turn(int32_t e)
         role_sends(&eng_global, t, proj.role[t]);
         hist_push(t);
         dice(t);
+        fx_fit(t);
         app_say(ROLE_NAME[proj.role[t]], snd[t].p.name);
         ui.settings_at = plat_ms() | 1u;
     } else if (e > 0) {
@@ -2429,7 +2458,8 @@ static void mix_tracks(int32_t y)
                 sel ? C_BG : ROLE_C[proj.role[t]]);
         creature_draw(snd[t].p.name, x + 2, y + 15, 1, (int)eng_meter(t));
         tag_draw(snd[t].p.name, x + 22, y + 19, 28, 15);
-        if (role_sc_own(proj.role[t]) || (g_rcps.magic == RCP_MAGIC && g_rcps.r[proj.role[t]].scon)) {
+        if (role_sc_own(proj.role[t]) ||
+            (g_rcps.magic == RCP_MAGIC && (g_rcps.r[proj.role[t]].scon || g_rcps.r[proj.role[t]].scfx))) {
             cv_rect(x + 37, y + 27, 12, 8, sel ? C_BG : C_PANEL);   /* SC: its group uses SuperCollider's boxes */
             cv_text(x + 38, y + 27, &FONT_T, "SC", ROLE_C[R_STOCH]);
         }
@@ -3155,7 +3185,7 @@ int app_expect(const char *what, int *got)
         for (r = 0; r < 1500; r++) {
             float pk = 0.0f;
             ch = r % NCHFX;
-            fx_roll(&f, ch, r / NCHFX % NSTYLE, 0xC0FFEEu + (uint32_t)r * 2654435761u);
+            fx_roll(&f, ch, r / NCHFX % NSTYLE, 0xC0FFEEu + (uint32_t)r * 2654435761u, r & 1);
             if (r % 3 == 1)
                 fx_mutate(&f, 1 + r % 4, (uint32_t)r * 7u + 1u);
             fams |= 1 << f.fam;
@@ -3456,8 +3486,29 @@ int app_expect(const char *what, int *got)
         g_style = (uint8_t)keep;
         printf("%s: %d of %d with SC boxes, %d patterns\n", what, with, n, pats);
         *got = pd ? with == 0 && pats == 0 : with * 100 / n >= 35 && with * 100 / n <= 70;   /* (about half) */
-    } else if (!strcmp(what, "scon"))    /* 1: SC let into the track's group (HOME on MIX) */
-        *got = g_rcps.magic == RCP_MAGIC && g_rcps.r[proj.role[ui.track]].scon;
+    } else if (!strcmp(what, "scon"))    /* SC let into the track's group (HOME on MIX): 1 its sounds, 2 its FX, 3 both */
+        *got = g_rcps.magic == RCP_MAGIC ? (g_rcps.r[proj.role[ui.track]].scon ? 1 : 0) |
+                                           (g_rcps.r[proj.role[ui.track]].scfx ? 2 : 0) : 0;
+    else if (!strcmp(what, "fxsc"))      /* 1: the track's FX circuit is of SC's kind */
+        *got = fx_is_sc(eng_fx[ui.track].fam);
+    else if (!strcmp(what, "fxsplit")) { /* 400 circuits of the usual kind (no tape or SC box in any) and 400 of SC's:
+                                          * 1 when the usual have none and most of SC's do */
+        static chfx_t f;
+        int r, j, bad = 0, sc = 0;
+        for (r = 0; r < 800; r++) {
+            int odd = 0, k = r < 400;
+            fx_roll(&f, r % NTRACK, r / 7 % NSTYLE, 0xF5EEDu + (uint32_t)r * 2654435761u, !k);
+            for (j = 0; j < NNODE; j++)
+                odd |= (f.node[j].type >= NT_REVERSE && f.node[j].type <= NT_MELT) ||
+                       (f.node[j].type >= NT_GENDY && f.node[j].type <= NT_LFNOISE);
+            if (k)
+                bad += odd;
+            else
+                sc += odd;
+        }
+        printf("fxsplit: usual kind %d of 400 with tape or SC boxes; SC kind %d of 400\n", bad, sc);
+        *got = bad == 0 && sc >= 240;
+    }
     else if (!strncmp(what, "made", 4))  /* made0..3: the track's source + 1 (RS_*) */
         *got = snd[(what[4] - '0') & 3].made;
     else if (!strcmp(what, "dj"))        /* tracks on deck B */
