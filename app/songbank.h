@@ -77,7 +77,7 @@ static int sb_save(int slot)
         sb_fx[i].fam = eng_fx[i].fam;
         sb_fx[i].on = eng_fx[i].on;
         __builtin_memcpy(sb_fx[i].k, eng_fx[i].k, NKNOB);
-        sb_fx[i].rsv = 0;
+        sb_fx[i].rsv = FXC_MARK;          /* (its on kept as chosen: before 0.2.3 every circuit was on) */
     }
     sb_proj = proj;
     sb_proj.g = eng_global;
@@ -184,7 +184,7 @@ static int sb_load(int slot)
         for (t = 0; t < NCHFX; t++)
             if (sb_fx[t].fam < NFXF) {
                 fx_build(&eng_fx[t], t, sb_fx[t].fam, sb_fx[t].seed);
-                eng_fx[t].on = sb_fx[t].on ? 1 : 0;
+                eng_fx[t].on = sb_fx[t].on && sb_fx[t].rsv == FXC_MARK ? 1 : 0;
                 __builtin_memcpy(eng_fx[t].k, sb_fx[t].k, NKNOB);
                 eng_fx_new(t);
             }

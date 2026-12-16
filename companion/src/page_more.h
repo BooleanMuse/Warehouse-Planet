@@ -46,7 +46,7 @@ inline void PageRecipes() {
         }
         if (Toggle({ 628, 576, 186, 40 }, fx ? "SC FX: ON" : "SC FX: OFF", fx, ROLE_COL[R_STOCH])) {
             R.scfx = fx; ch = true;
-            Say(std::string(ROLE_NAME[r]) + (fx ? ": SC's FX let in (on the FM-1 once sent)" : ": the usual FX only"));
+            Say(std::string(ROLE_NAME[r]) + (fx ? ": SC's FX let in (for its FX circuit, when turned on)" : ": the usual FX only"));
         }
     }
     Panel({ 836, 112, 428, 270 }, "CHANCES (64 = as built)", c);

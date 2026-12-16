@@ -1,3 +1,5 @@
+# Since 0.2.3 a circuit plays only once FX again turns it on (fxon); two at most (fxcircs); the sound's own light FX
+# plays where it is off.
 # FX circuits: each track and the master run a Pd circuit (inlet~ .. mix~ .. outlet~) the dice build (fxgen.h,
 # docs/FX_CIRCUITS.md). On the FX page SELECT goes to INSERT (the track's) and MASTER FX; PRESET rolls a new one,
 # ALGO mutates it (back: as it was), K1..K4 bend it, ENV edits it box by box.
@@ -10,7 +12,14 @@ tap FX
 expect page 5
 turn SELECT 3
 expect sprow 3
+expect fxon 0
+expect fxcircs 0
+shot f0-off.png
+tap FX
+expect fxon 1
+expect fxcircs 1
 turn PRESET 1
+expect fxon 1
 expect fxok 31
 shot f0-track.png
 turn PRESET 1
@@ -28,6 +37,10 @@ turn PRESET 1
 wait 3000
 turn SELECT 1
 expect sprow 4
+expect fxon 0
+tap FX
+expect fxon 1
+expect fxcircs 2
 turn PRESET 1
 expect fxok 31
 shot f2-master.png

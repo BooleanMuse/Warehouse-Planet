@@ -25,6 +25,7 @@ static const uint8_t FX_NORMAL[9] = {FXF_SLAP, FXF_COMB, FXF_CRUSH, FXF_RING, FX
                                      FXF_DIRT, FXF_SHIFT};
 static const uint8_t FX_SC[8] = {FXF_REVERSE, FXF_SHATTER, FXF_GLITCH, FXF_MELT, FXF_FREAK, FXF_RINGZ, FXF_DRIFT,
                                  FXF_CHAOS};
+#define FXC_MARK 0x23                    /* chfx_t.rsv: made under 0.2.3, its on meant (before: every one on) */
 static uint8_t g_fxsc = 1;               /* the roll may use the SC kind (fx_roll's sc; 1: as built, a song's) */
 /* the old fixed FX (a sound's FX slot, a recipe's FX weights) and the family each became */
 static const uint8_t FX_TO_FXF[NFX] = {FXF_DIRT, FXF_SLAP, FXF_COMB, FXF_CRUSH, FXF_GLITCH, FXF_RING, FXF_MELT,
@@ -229,7 +230,8 @@ static void fx_build(chfx_t *f, int ch, int fam, uint32_t seed)
     f->fam = (uint8_t)fam;
     f->seed = seed;
     f->muts = 0;
-    f->on = 1;
+    f->on = 0;                           /* (0.2.3: a circuit plays only when the player turns it on) */
+    f->rsv = FXC_MARK;
     for (k = 0; k < NKNOB - 1; k++)      /* the knobs somewhere in the middle; the mix: wet, MASTER: less */
         f->k[k] = (uint8_t)g_in(40, 90);
     f->k[3] = (uint8_t)(ch == FX_MASTER ? g_in(25, 55) : g_in(55, 100));

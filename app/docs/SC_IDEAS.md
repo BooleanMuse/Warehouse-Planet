@@ -53,6 +53,20 @@ The FX circuits split the same way (app/fxgen.h):
 - HOME again on MIX steps a Pd group through PD ONLY -> SC FX -> SC SOUNDS -> SC SOUNDS+FX (`scon` / `scfx`);
   the app's RECIPES has SC SOUNDS and SC FX. `fxsplit`: 0 of 400 usual circuits hold a tape or SC box.
 
+## The circuits off by default (0.2.3)
+
+On the FM-1 (v0.2.2, MELODY/RAVE/ACID/MELODY) the CPU sat at 90-99 % with thousands of dropouts. Measured on the host,
+v0.1.1's song cost 494 Mcyc and v0.2.2's 733: tracks+mix 240 -> 431, almost all of it the FX circuits running on
+all five channels. So since 0.2.3:
+
+- each track plays its sound's own light FX again (engine.c `track_fx`, 0.1's code; patch slot FX), in the
+  circuit's tape (`fx_tape`, the same 6144 samples; CODEC's frames too), so no RAM is added;
+- a circuit plays only once FX again on its row turns it on (`chfx_t.on`, `FXC_MARK` in `rsv`: projects and songs
+  saved before come up off); two at most; none turned on with the CPU peak at 70 % or more;
+- app.c `load_watch`: past 90 % for a second, the dearest circuit is turned off ("OFF: CPU FULL").
+
+Host, the video's set: v0.1.1 444 Mcyc, 0.2.3 431; the default song 566 vs 548 (four runs each, noisy).
+
 ## CPU (0.2.1)
 
 The FX circuits cost more than the voices while playing. The tape reader has a no-wrap fast path, `melt~`'s

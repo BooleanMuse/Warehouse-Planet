@@ -203,7 +203,11 @@ static int fx_hist_pop(int ch)
     int k;
     if (!fx_hist_n[ch])
         return -1;
-    eng_fx[ch] = fx_hist[ch][0];
+    {
+        uint8_t on = eng_fx[ch].on;      /* (back to the circuit before, on or off as now) */
+        eng_fx[ch] = fx_hist[ch][0];
+        eng_fx[ch].on = on;
+    }
     for (k = 0; k < FX_HIST - 1; k++)
         fx_hist[ch][k] = fx_hist[ch][k + 1];
     fx_hist_n[ch]--;
@@ -225,8 +229,33 @@ static void fx_dice(int ch)
 {
     fx_seed = fx_seed * 1664525u + 1013904223u + plat_ms();
     fx_hist_push(ch);
-    fx_roll(&eng_fx[ch], ch, proj.style % NSTYLE, fx_seed, fx_sc_ok(ch));
+    {
+        uint8_t on = eng_fx[ch].on;      /* (a new circuit, on or off as the one before) */
+        fx_roll(&eng_fx[ch], ch, proj.style % NSTYLE, fx_seed, fx_sc_ok(ch));
+        eng_fx[ch].on = on;
+    }
     eng_fx_new(ch);
+}
+/* how many circuits play (each one costs: the sound's own light FX run where they don't) */
+static int fx_circuits_on(void)
+{
+    int c, n = 0;
+    for (c = 0; c < NCHFX; c++)
+        n += eng_fx[c].on != 0;
+    return n;
+}
+/* FX again on a circuit row: the channel's circuit on (if the CPU has room) or off (its sound's own FX again) */
+static void fx_circuit_toggle(int ch)
+{
+    chfx_t *f = &eng_fx[ch];
+    if (!f->on && (ui.cpu_peak >= 70u || fx_circuits_on() >= 2)) {
+        app_say("FX CIRCUIT", ui.cpu_peak >= 70u ? "NO ROOM: CPU" : "TWO AT MOST");
+        return;
+    }
+    f->on = !f->on;
+    f->rsv = FXC_MARK;
+    eng_fx_new(ch);
+    app_say(f->name, f->on ? "CIRCUIT ON" : ch == FX_MASTER ? "CIRCUIT OFF" : "SOUND'S OWN FX");
 }
 /* a track's circuit of SC's kind where its group keeps to the usual ones (a group changed, SC's FX let out): one of
  * the usual kind instead */
@@ -315,6 +344,10 @@ static void project_load(void)
     } else if (n != (int)sizeof proj || proj.magic != PROJ_MAGIC)
         project_defaults();
     for (t = 0; t < NCHFX; t++) {
+        if (proj.fx[t].rsv != FXC_MARK) {   /* (saved before 0.2.3, when every circuit played: off now) */
+            proj.fx[t].on = 0;
+            proj.fx[t].rsv = FXC_MARK;
+        }
         if (!fx_ok(&proj.fx[t]) || (!fx_sc_ok(t) && fx_is_sc(proj.fx[t].fam)))   /* (a Pd group: the usual kind) */
             fx_roll(&proj.fx[t], t, proj.style % NSTYLE, (uint32_t)t * 7919u + 3u + proj.boots, fx_sc_ok(t));
         eng_fx[t] = proj.fx[t];
@@ -2236,7 +2269,12 @@ static void input(void)
                 else
                     pe_enter();
                 break;
-            case B_FX: page_go(PG_SPACE); break;
+            case B_FX:                   /* FX; again on a circuit row: that circuit on or off */
+                if (ui.page == PG_SPACE && ui.sprow >= 3)
+                    fx_circuit_toggle(fx_ch());
+                else
+                    page_go(PG_SPACE);
+                break;
             case B_LFO:                  /* LFO: the motion and the grains; again: the row's LFO on the tempo or free */
                 if (ui.page == PG_LFO)
                     lfo_sync_toggle();
@@ -2573,8 +2611,8 @@ static void space_info(int32_t y)
     cv_text(112, y + 15, &FONT_T, s, g->sp_freeze > 63u ? C_PAULA : ui.sprow == 2 ? TC : C_MUTE);
     cv_text(200, y + 3, &FONT_T, SPACE_ROW[ui.sprow], C_MUTE);
     s[0] = 0;
-    text_cat(s, "FX ");
-    text_cat(s, eng_fx[ui.track].name);
+    text_cat(s, "FX ");                  /* the track's: its circuit if on, else its sound's own */
+    text_cat(s, eng_fx[ui.track].on ? eng_fx[ui.track].name : FX_T[snd[ui.track].p.slot[SL_FX].type % NFX].name);
     cv_text(112, y + 25, &FONT_T, s, C_MUTE);
 }
 
@@ -2595,6 +2633,8 @@ static void fx_page(void)
     text_cat(t, " ");
     text_cat(t, f->name);
     pd_text(236 - pd_tw(t), PD_H + 8, t, PD_GREY);   /* (bottom right: the boxes are centred) */
+    if (!f->on)                          /* off: the sound's own FX plays; FX again turns this on */
+        pd_text(4, PD_H + 8, "OFF (FX: ON)", C_PAULA);
     cv_rect(0, 130, 240, 14, C_BG);
     for (i = 0; i < NKNOB; i++) {
         int32_t x = i * 60, w = f->k[i] * 54 / 127;
@@ -2908,6 +2948,23 @@ static void load_watch(uint32_t now)
     if (ui.cpu >= ui.cpu_peak || now - ui.cpu_peak_at > 3000u) {
         ui.cpu_peak = ui.cpu;
         ui.cpu_peak_at = now;
+    }
+    {                                    /* the circuits' guard: past 90 % for a second, the dearest one off */
+        static uint32_t hot_since;
+        if (ui.cpu < 90u || !fx_circuits_on())
+            hot_since = now;
+        else if (now - hot_since >= 1000u) {
+            int c, best = -1, bc = -1;
+            for (c = 0; c < NCHFX; c++)
+                if (eng_fx[c].on && graph_cost(eng_fx[c].node) > bc) {
+                    bc = graph_cost(eng_fx[c].node);
+                    best = c;
+                }
+            eng_fx[best].on = 0;
+            eng_fx_new(best);
+            app_say(eng_fx[best].name, "OFF: CPU FULL");
+            hot_since = now;
+        }
     }
     {                                    /* the brake: past 80 % a voice less (oldest first), back when it is calm */
         static uint32_t at, calm_since;
@@ -3489,6 +3546,10 @@ int app_expect(const char *what, int *got)
     } else if (!strcmp(what, "scon"))    /* SC let into the track's group (HOME on MIX): 1 its sounds, 2 its FX, 3 both */
         *got = g_rcps.magic == RCP_MAGIC ? (g_rcps.r[proj.role[ui.track]].scon ? 1 : 0) |
                                            (g_rcps.r[proj.role[ui.track]].scfx ? 2 : 0) : 0;
+    else if (!strcmp(what, "fxon"))      /* the FX page's channel's circuit: 1 on */
+        *got = eng_fx[fx_ch()].on;
+    else if (!strcmp(what, "fxcircs"))   /* how many circuits play */
+        *got = fx_circuits_on();
     else if (!strcmp(what, "fxsc"))      /* 1: the track's FX circuit is of SC's kind */
         *got = fx_is_sc(eng_fx[ui.track].fam);
     else if (!strcmp(what, "fxsplit")) { /* 400 circuits of the usual kind (no tape or SC box in any) and 400 of SC's:
